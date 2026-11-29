@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FriendRequestController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PayPalWebhookController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\MafiaController;
 use App\Http\Controllers\ProfileController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\QuizImportController;
 use App\Http\Controllers\QuizLibraryController;
 use App\Http\Controllers\QuizLikeController;
 use App\Http\Controllers\RaceController;
+use App\Http\Controllers\WalletController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,13 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/profile/photo', [ProfilePhotoController::class, 'store'])->name('profile.photo.store');
     Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
+
+    // the Wallet tab of the profile: game coins, bought with PayPal
+    Route::get('/profile/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    Route::get('/profile/wallet/top-up', [WalletController::class, 'topUp'])->name('wallet.top-up');
+    Route::post('/profile/wallet/orders', [WalletController::class, 'store'])->middleware('throttle:10,1')->name('wallet.orders.store');
+    Route::get('/profile/wallet/paypal/return', [WalletController::class, 'paypalReturn'])->name('wallet.paypal.return');
+    Route::get('/profile/wallet/paypal/cancel', [WalletController::class, 'paypalCancel'])->name('wallet.paypal.cancel');
 
     Route::post('/images', [ImageController::class, 'store'])->name('images.store');
     Route::delete('/images/{media}', [ImageController::class, 'destroy'])->name('images.destroy');
@@ -120,6 +129,8 @@ Route::get('/mafia', [MafiaController::class, 'index'])->name('mafia.index');
 // route's middleware group.
 // the question factory (services/quiz-factory): generated questions into the quiz library
 Route::post('/internal/quizzes/import', [QuizImportController::class, 'store'])->name('internal.quizzes.import');
+// PayPal's notifications about coin purchases (signature checked in the controller)
+Route::post('/internal/paypal/webhook', PayPalWebhookController::class)->name('internal.paypal.webhook');
 Route::get('/internal/mafia/can-view', [MafiaController::class, 'canView'])->name('internal.mafia.can-view');
 Route::get('/internal/mafia/mic-policy', [MafiaController::class, 'micPolicy'])->name('internal.mafia.mic-policy');
 Route::get('/internal/mafia/visibility', [MafiaController::class, 'visibility'])->name('internal.mafia.visibility');

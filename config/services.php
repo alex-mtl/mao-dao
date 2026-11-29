@@ -54,6 +54,14 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
 
+    // game coins (App\Services\Coins); the webhook is POST /internal/paypal/webhook
+    'paypal' => [
+        'mode' => env('PAYPAL_MODE', 'sandbox'),
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'secret' => env('PAYPAL_CLIENT_SECRET'),
+        'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
+    ],
+
     'telegram' => [
         'bot' => env('TELEGRAM_BOT_NAME'),
         'client_id' => null,

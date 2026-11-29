@@ -155,7 +155,7 @@ export default function NavigationDrawer({ show, onClose, user }) {
                                 <NavSection label={t('nav.section_account')}>
                                     <ResponsiveNavLink
                                         href={quizRoute('profile.edit')}
-                                        active={route().current('profile.edit')}
+                                        active={route().current('profile.edit') || route().current('wallet.*')}
                                         icon={UserCircleIcon}
                                         onClick={onClose}
                                     >

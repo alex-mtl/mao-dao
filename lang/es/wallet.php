@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tab_profile' => 'Perfil',
+    'tab_wallet' => 'Monedero',
+    'title' => 'Monedero',
+    'balance' => 'Tu saldo',
+    'coins' => 'monedas',
+    'top_up' => 'Recargar',
+    'top_up_title' => 'Recargar tu saldo',
+    'back' => 'Volver al monedero',
+    'history' => 'Historial',
+    'history_empty' => 'Todavía no hay operaciones.',
+    'date' => 'Fecha',
+    'operation' => 'Operación',
+    'amount' => 'Monedas',
+    'after' => 'Saldo',
+    'type_purchase' => 'Compra',
+    'type_grant' => 'Ajuste de la plataforma',
+    'type_spend' => 'Gasto',
+    'type_refund' => 'Pago reembolsado',
+    'choose_pack' => 'Elige un paquete',
+    'per_100' => ':price por 100',
+    'bonus' => '+:percent % de bonificación',
+    'pay' => 'Pagar :price con PayPal',
+    'paypal_note' => 'El pago se hace en la página de PayPal; los datos de tu tarjeta nunca llegan a este sitio.',
+    'unavailable' => 'Los pagos aún no están disponibles.',
+    'sandbox' => 'Modo de prueba de PayPal: no se cobra dinero real.',
+    'pending' => 'Pagos en proceso en PayPal: :count. Las monedas llegan cuando PayPal confirme.',
+    'status_completed' => 'Pago recibido, las monedas se han añadido a tu saldo.',
+    'status_processing' => 'Tu pago se está procesando. Las monedas aparecerán cuando PayPal lo confirme.',
+    'status_failed' => 'El pago no se realizó. No se añadieron monedas.',
+    'status_cancelled' => 'Pago cancelado.',
+    'status_error' => 'No se pudo conectar con PayPal. Inténtalo más tarde.',
+];

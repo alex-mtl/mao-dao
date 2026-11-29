@@ -67,6 +67,23 @@ separable later:
 4. **Sidecars and cloud services talk to Laravel only over HTTP** with a
    shared secret (`/internal/*`), as `media-sfu` already does.
 
+### Game coins and PayPal (added 2026-11-29)
+
+- Balances change **only** through `App\Services\Coins\Wallet` (`credit` /
+  `debit`, a ledger row each, `reference` = safe to repeat). Subscriptions,
+  gifts, club passes will `debit` here; games never write `coin_*` tables.
+- Packs and prices: `config/coins.php` (the browser sends only a pack key).
+- Buying: profile tab "Wallet" (`/profile/wallet`, `/top-up`) → PayPal Orders v2
+  redirect → capture on return (`CoinPurchases`). Webhook
+  `POST /internal/paypal/webhook` (events `CHECKOUT.ORDER.APPROVED`,
+  `PAYMENT.CAPTURE.COMPLETED|PENDING|DENIED|REFUNDED|REVERSED`) finishes
+  abandoned returns and takes coins back on refunds (balance may go negative).
+- `.env`: `PAYPAL_MODE` (sandbox|live), `PAYPAL_CLIENT_ID`,
+  `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`; then `php artisan config:cache`.
+  Without keys the button is disabled; in production, sandbox is open to super
+  admins only. The micropayments rate is a PayPal account setting, not code.
+- By hand: `php artisan coins grant|take|balance <email|nickname> [amount] --note=`.
+
 **What belongs where.** This file holds everything that applies to *every*
 game: registration / login / email confirmation, roles, the social layer
 (friends, groups, notifications), look & feel (design system, color schemes,

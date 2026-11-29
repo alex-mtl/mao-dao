@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tab_profile' => 'Profile',
+    'tab_wallet' => 'Wallet',
+    'title' => 'Wallet',
+    'balance' => 'Your balance',
+    'coins' => 'coins',
+    'top_up' => 'Top up',
+    'top_up_title' => 'Top up your balance',
+    'back' => 'Back to wallet',
+    'history' => 'History',
+    'history_empty' => 'No operations yet.',
+    'date' => 'Date',
+    'operation' => 'Operation',
+    'amount' => 'Coins',
+    'after' => 'Balance',
+    'type_purchase' => 'Purchase',
+    'type_grant' => 'Adjustment by the platform',
+    'type_spend' => 'Spent',
+    'type_refund' => 'Payment refunded',
+    'choose_pack' => 'Choose a pack',
+    'per_100' => ':price per 100',
+    'bonus' => '+:percent% bonus',
+    'pay' => 'Pay :price with PayPal',
+    'paypal_note' => 'You will pay on PayPal\'s page; card details never reach this site.',
+    'unavailable' => 'Payments are not available yet.',
+    'sandbox' => 'PayPal test mode: no real money is charged.',
+    'pending' => 'Payments being processed by PayPal: :count. Coins arrive when PayPal confirms.',
+    'status_completed' => 'Payment received, coins added to your balance.',
+    'status_processing' => 'Your payment is being processed. Coins will appear once PayPal confirms it.',
+    'status_failed' => 'The payment did not go through. No coins were added.',
+    'status_cancelled' => 'Payment cancelled.',
+    'status_error' => 'Could not reach PayPal. Please try again later.',
+];

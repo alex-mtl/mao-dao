@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\FindsUser;
 use App\Models\User;
 use App\Services\StreamerPack;
 use Illuminate\Console\Command;
@@ -17,6 +18,8 @@ use Illuminate\Support\Carbon;
  */
 class Streamer extends Command
 {
+    use FindsUser;
+
     protected $signature = 'streamer
         {action : grant | revoke | list}
         {user? : the user\'s e-mail or nickname}
@@ -45,22 +48,7 @@ class Streamer extends Command
             return self::FAILURE;
         }
 
-        $user = User::whereRaw('lower(email) = ?', [strtolower($given)])->first();
-        if (! $user) {
-            $byName = User::whereRaw('lower(name) = ?', [mb_strtolower($given)])->get();
-            if ($byName->count() > 1) {
-                $this->error("Several users are called \"{$given}\" — use the e-mail:");
-                foreach ($byName as $u) {
-                    $this->line('  '.$u->email.'  '.$this->describe($u));
-                }
-
-                return self::FAILURE;
-            }
-            $user = $byName->first();
-        }
-        if (! $user) {
-            $this->error("No user with e-mail or nickname \"{$given}\".");
-
+        if (! $user = $this->findUser($given)) {
             return self::FAILURE;
         }
 
@@ -76,10 +64,5 @@ class Streamer extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    private function describe(User $user): string
-    {
-        return "(id {$user->id}, {$user->name})";
     }
 }

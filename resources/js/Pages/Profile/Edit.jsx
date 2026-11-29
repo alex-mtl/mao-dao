@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
+import ProfileTabs from '@/Components/ProfileTabs';
 import { Head } from '@inertiajs/react';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
 import DeleteUserForm from './Partials/DeleteUserForm';
@@ -24,7 +25,7 @@ export default function Edit({
     const { t } = useLaravelReactI18n();
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={t('profile.title')} />}>
+        <AuthenticatedLayout header={<><PageHeader title={t('profile.title')} /><ProfileTabs /></>}>
             <Head title={t('profile.title')} />
 
             <div className="py-8">

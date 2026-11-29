@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tab_profile' => 'Profil',
+    'tab_wallet' => 'Portefeuille',
+    'title' => 'Portefeuille',
+    'balance' => 'Votre solde',
+    'coins' => 'pièces',
+    'top_up' => 'Recharger',
+    'top_up_title' => 'Recharger votre solde',
+    'back' => 'Retour au portefeuille',
+    'history' => 'Historique',
+    'history_empty' => 'Aucune opération pour le moment.',
+    'date' => 'Date',
+    'operation' => 'Opération',
+    'amount' => 'Pièces',
+    'after' => 'Solde',
+    'type_purchase' => 'Achat',
+    'type_grant' => 'Ajustement par la plateforme',
+    'type_spend' => 'Dépense',
+    'type_refund' => 'Paiement remboursé',
+    'choose_pack' => 'Choisissez un pack',
+    'per_100' => ':price les 100',
+    'bonus' => '+:percent % de bonus',
+    'pay' => 'Payer :price avec PayPal',
+    'paypal_note' => 'Le paiement se fait sur la page de PayPal ; les données de carte n\'arrivent jamais sur ce site.',
+    'unavailable' => 'Les paiements ne sont pas encore disponibles.',
+    'sandbox' => 'Mode test PayPal : aucun argent réel n\'est débité.',
+    'pending' => 'Paiements en cours de traitement par PayPal : :count. Les pièces arrivent après confirmation.',
+    'status_completed' => 'Paiement reçu, les pièces ont été ajoutées à votre solde.',
+    'status_processing' => 'Votre paiement est en cours de traitement. Les pièces apparaîtront après confirmation de PayPal.',
+    'status_failed' => 'Le paiement n\'a pas abouti. Aucune pièce n\'a été ajoutée.',
+    'status_cancelled' => 'Paiement annulé.',
+    'status_error' => 'Impossible de joindre PayPal. Réessayez plus tard.',
+];
