@@ -7,6 +7,7 @@ import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import ClipForm from './Clip/ClipForm.jsx';
 import { extension } from './Digest/livecenter.js';
 import { digestModel, factsFromLive, temperature, TEMPS } from './Digest/model.js';
+import YoutubeCopy from './Youtube/YoutubeCopy.jsx';
 
 // the digest's caption: the LIVE's leaders first (places 1-3 of the word race and of the planes, then the
 // top gift giver and balloon launcher) as mentions - @their TikTok login, so TikTok tells them they are in
@@ -449,11 +450,25 @@ function MarkupButton({ room, live, job }) {
 }
 
 /** The streamer's archive: every TikTok LIVE the game was connected to, newest first, with the digest builder. */
-export default function Archive({ room, lives, recorded = [], strips = {}, speech = [], speechJobs = {}, canMarkup = false, engineOnline }) {
+export default function Archive({ room, lives, recorded = [], strips = {}, speech = [], speechJobs = {}, canMarkup = false, youtubeClient = null, engineOnline }) {
     const { t } = useLaravelReactI18n();
     const [open, setOpen] = useState(null);
     const [roundsOpen, setRoundsOpen] = useState(null);
     const toggleRounds = (key) => setRoundsOpen(roundsOpen === key ? null : key);
+    // "Copy to YouTube": one panel at a time; while it copies it cannot be closed or moved to another LIVE
+    const [youtubeOpen, setYoutubeOpen] = useState(null);
+    const [copying, setCopying] = useState(false);
+    const youtubeButton = (l) => youtubeClient && extension() && (l.tiktokRoom || recordedStart(l.file) > 0) && (
+        <SecondaryButton disabled={copying} onClick={() => setYoutubeOpen(youtubeOpen === l.file ? null : l.file)}>
+            {youtubeOpen === l.file ? t('guessword.digest_close') : t('guessword.youtube_copy')}
+        </SecondaryButton>
+    );
+    const youtubePanel = (l) => youtubeOpen === l.file && (
+        <YoutubeCopy room={room} live={l} clientId={youtubeClient} onBusy={setCopying}
+                     start={l.tiktokRoom ? l.epoch : recordedStart(l.file)}
+                     title={t('guessword.youtube_title', { date: l.started ? when(l.started) : l.date })}
+                     description={DEFAULT_TAGS.join(' ')} />
+    );
     const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
     return (
@@ -496,9 +511,12 @@ export default function Archive({ room, lives, recorded = [], strips = {}, speec
                                         )}
                                     </div>
                                     <Curve bins={l.bins} label={t('guessword.archive_temperature')} />
-                                    <SecondaryButton onClick={() => setOpen(open === l.file ? null : l.file)}>
-                                        {open === l.file ? t('guessword.digest_close') : t('guessword.digest_make')}
-                                    </SecondaryButton>
+                                    <div className="flex flex-col items-end gap-2">
+                                        <SecondaryButton onClick={() => setOpen(open === l.file ? null : l.file)}>
+                                            {open === l.file ? t('guessword.digest_close') : t('guessword.digest_make')}
+                                        </SecondaryButton>
+                                        {youtubeButton(l)}
+                                    </div>
                                 </div>
                                 <RoundStrip rounds={strips[l.file]} label={t('guessword.rounds_strip')} />
                                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -510,6 +528,7 @@ export default function Archive({ room, lives, recorded = [], strips = {}, speec
                                 </div>
                                 {roundsOpen === l.file && <RoundsTable room={room} liveKey={l.file} live={l} canClip={speech.includes(l.file)} />}
                                 <Tags live={l} />
+                                {youtubePanel(l)}
                                 {open === l.file && <DigestBuilder room={room} live={l} />}
                             </li>
                         ))}
@@ -536,6 +555,8 @@ export default function Archive({ room, lives, recorded = [], strips = {}, speec
                                         </p>
                                     )}
                                     <RoundStrip rounds={strips[l.file]} label={t('guessword.rounds_strip')} />
+                                    <div className="mt-2">{youtubeButton(l)}</div>
+                                    {youtubePanel(l)}
                                     {canMarkup && !speech.includes(l.file) && extension() && recordedStart(l.file) > 0 && (
                                         <div className="mt-1"><MarkupButton room={room} live={l} job={speechJobs[l.file]} /></div>
                                     )}

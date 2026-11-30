@@ -27,6 +27,10 @@ return [
     // A new kind = the engine's stream-engine/app/bonuses.py KINDS too.
     'bonus_kinds' => ['hint', 'cake', 'boost', 'multi', 'balloon', 'plane', 'bomber', 'snowball'],
 
+    // "Copy to YouTube" in the archive (docs/games/guessword.md): the OAuth client the streamer's browser signs in with;
+    // its Google Cloud project needs "YouTube Data API v3" enabled. The recording never passes through this server.
+    'youtube' => ['client_id' => env('YOUTUBE_CLIENT_ID', env('GOOGLE_CLIENT_ID'))],
+
     // "Get the markup" of a LIVE (docs/games/guessword.md, "Speech jobs"): sound from the LIVE Center recording on this server,
     // Whisper on the owner's Kaggle account (the GPU quota is theirs: only super admins start it)
     'speech' => [

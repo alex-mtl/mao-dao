@@ -70,6 +70,8 @@ class ArchiveController extends Controller
             // the "get the markup" jobs by LIVE (status, progress line)
             'speechJobs' => (object) $this->jobs->statuses($room),
             'canMarkup' => $request->user()->isSuperAdmin(),
+            // "Copy to YouTube": super admins only until Google has verified the upload permission
+            'youtubeClient' => $request->user()->isSuperAdmin() ? config('guessword.youtube.client_id') : null,
             'engineOnline' => $lives !== null,
         ]);
     }

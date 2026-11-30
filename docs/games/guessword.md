@@ -396,6 +396,18 @@ own recording (MP4 from TikTok LIVE Center): the file is never uploaded.
 - **Frame test**: `node tests/digest/frames.test.mjs` (host Node + Chrome; `--update` writes new references
   after an intended change of the look). Synthetic nicks in `tests/digest/events.json`.
 
+## Copy to YouTube (since 2026-11-30, trial)
+
+A button on every LIVE of the archive (super admins with the extension): the LIVE Center recording goes to the signed-in
+person's YouTube channel through their browser tab (`resources/js/Pages/Guessword/Youtube/`): the extension reads the HLS
+segments, they are joined byte by byte (MPEG-TS, nothing re-encoded) into one YouTube resumable upload in 16 MiB chunks.
+Nothing is written to disk and nothing passes through our server. The tab must stay open; a reload starts over. The Google
+token lives 1 h: when it runs out the copy pauses until a click. The uploaded link is remembered in that browser only
+(localStorage). Setup in Google Cloud (the project of the OAuth client, `config('guessword.youtube.client_id')`): enable
+"YouTube Data API v3", the site in "Authorized JavaScript origins", scope `youtube.upload` (unverified apps: test users
+only). **Not yet checked against real YouTube**: whether it takes the joined segments across the recording's timestamp
+breaks. Logic test: `node tests/youtube/upload.test.mjs`.
+
 ## Rounds table (since 2026-11-13)
 
 Every round of every LIVE of a room, one row each: `guessword_rounds` (`App\Games\Guessword\Services\RoundsArchive`,
