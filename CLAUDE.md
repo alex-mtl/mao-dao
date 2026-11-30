@@ -130,6 +130,25 @@ drawer). Rules for clubs, and whether a social feed with posts/comments
 becomes a separate module (and whether it counts as a "game"), are **not
 decided yet** — record the decision here when it is made.
 
+## No hardcoded site address (owner's rule, 2026-11-30)
+
+The same code has to work on any host (`mao-dao.com`, `dev.mao-dao.com`,
+localhost), so never write `https://mao-dao.com` (or `wss://…`) into code.
+
+- Laravel / Vue: `url()`, `route()`, `config('app.url')`, relative paths,
+  `window.location.origin`.
+- Services, engine, sidecars, CLI tools, desktop client: read the address from
+  env / config / a flag. A new tool that writes to the site must not silently
+  default to the live host.
+- Where a literal is unavoidable (browser extension `manifest.json` matches),
+  keep it in that one place and list every supported host.
+- Comments, docs and test fixtures may name the domain.
+
+Existing literal defaults (not yet cleaned up, 2026-11-30):
+`stream-client/src-tauri/src/main.rs` (`DEFAULT_BASE`),
+`services/quiz-factory/{import,batch}.mjs` (`QUIZ_IMPORT_URL` fallback),
+`browser-extension/manifest.json`.
+
 ## "Production" here is effectively a test environment (owner's decision, 2026-10-04)
 
 `mao-dao.com` is called "prod" but is not yet used for its real purpose —
