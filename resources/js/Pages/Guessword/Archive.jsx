@@ -511,12 +511,9 @@ export default function Archive({ room, lives, recorded = [], strips = {}, speec
                                         )}
                                     </div>
                                     <Curve bins={l.bins} label={t('guessword.archive_temperature')} />
-                                    <div className="flex flex-col items-end gap-2">
-                                        <SecondaryButton onClick={() => setOpen(open === l.file ? null : l.file)}>
-                                            {open === l.file ? t('guessword.digest_close') : t('guessword.digest_make')}
-                                        </SecondaryButton>
-                                        {youtubeButton(l)}
-                                    </div>
+                                    <SecondaryButton onClick={() => setOpen(open === l.file ? null : l.file)}>
+                                        {open === l.file ? t('guessword.digest_close') : t('guessword.digest_make')}
+                                    </SecondaryButton>
                                 </div>
                                 <RoundStrip rounds={strips[l.file]} label={t('guessword.rounds_strip')} />
                                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -525,6 +522,7 @@ export default function Archive({ room, lives, recorded = [], strips = {}, speec
                                         {roundsOpen === l.file ? t('guessword.rounds_hide') : t('guessword.rounds_show')}
                                     </button>
                                     {canMarkup && !speech.includes(l.file) && extension() && l.tiktokRoom && <MarkupButton room={room} live={l} job={speechJobs[l.file]} />}
+                                    <div className="ml-auto">{youtubeButton(l)}</div>
                                 </div>
                                 {roundsOpen === l.file && <RoundsTable room={room} liveKey={l.file} live={l} canClip={speech.includes(l.file)} />}
                                 <Tags live={l} />
