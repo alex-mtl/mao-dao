@@ -3,6 +3,24 @@ import { CreateRoomForm, JoinByCodeForm } from '@/Components/Mafia/RoomForms';
 import RoomList from '@/Components/Mafia/RoomList';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
+import { useEffect } from 'react';
+
+/**
+ * The page scales with the screen width: every rem (text, paddings, header
+ * height, widths) grows from 16px at 1333px wide to 28px, so a big monitor
+ * is filled instead of showing a small column in the middle.
+ */
+function useScreenScale() {
+    useEffect(() => {
+        const root = document.documentElement;
+        const previous = root.style.fontSize;
+        root.style.fontSize = 'clamp(16px, 1.2vw, 28px)';
+
+        return () => {
+            root.style.fontSize = previous;
+        };
+    }, []);
+}
 
 /**
  * The Mafia section is public: anyone sees the games open right now and can
@@ -11,12 +29,13 @@ import { useLaravelReactI18n } from 'laravel-react-i18n';
 export default function Index({ rooms }) {
     const { t } = useLaravelReactI18n();
     const authUser = usePage().props.auth.user;
+    useScreenScale();
 
     return (
         <PlatformLayout>
             <Head title={t('mafia.index_title')} />
 
-            <div className="mx-auto max-w-3xl px-2 py-2 sm:px-6 sm:py-8 lg:px-8">
+            <div className="mx-auto max-w-5xl px-2 py-2 sm:px-6 sm:py-6 lg:px-8">
                 {authUser ? (
                     <CreateRoomForm />
                 ) : (

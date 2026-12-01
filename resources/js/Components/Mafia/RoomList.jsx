@@ -149,7 +149,7 @@ export default function RoomList({ rooms }) {
                             </p>
                             <p className="shrink-0 text-xs leading-tight text-ink-500 sm:truncate">{stage(room)}</p>
                         </div>
-                        <ul className="order-3 grid w-full max-w-[19rem] grid-cols-10 gap-0.5 sm:order-2 sm:w-auto sm:max-w-sm sm:flex-1 sm:gap-1">
+                        <ul className="order-3 grid w-full max-w-[19rem] grid-cols-10 gap-0.5 sm:order-2 sm:w-auto sm:max-w-md sm:flex-1 sm:gap-1">
                             {room.slots.map((player, index) => (
                                 <Seat key={index} player={player} />
                             ))}
