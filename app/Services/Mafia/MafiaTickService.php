@@ -22,7 +22,7 @@ class MafiaTickService
 
     public function tick(): void
     {
-        $this->cancelAbandonedLobbies();
+        $this->closeAbandonedRooms();
         $this->engine->flagDisconnectedPlayers();
         $this->engine->resolveDisconnectVotes();
         $this->advanceDueRooms();
@@ -38,20 +38,22 @@ class MafiaTickService
     }
 
     /**
-     * A lobby whose game-host has gone silent before the match started
-     * (tab closed, no explicit leave) — cancelled rather than left
-     * orphaned. Mirrors RaceTickService::cancelAbandonedLobbies() exactly.
+     * A room, lobby or running game, that every seated player has left
+     * (abandoned_after_seconds without a sign of life). A game with empty
+     * seats would otherwise cycle forever.
      */
-    private function cancelAbandonedLobbies(): void
+    private function closeAbandonedRooms(): void
     {
-        $staleBefore = now()->subSeconds(config('mafia.lobby_host_disconnect_timeout_seconds'));
+        $staleBefore = now()->subSeconds(config('mafia.abandoned_after_seconds'));
 
-        MafiaRoom::where('status', 'lobby')
-            ->whereHas('players', fn ($query) => $query
-                ->where('is_game_host', true)
-                ->where('last_seen_at', '<', $staleBefore))
+        MafiaRoom::whereNotIn('status', ['game_over', 'cancelled'])
+            ->where('created_at', '<', $staleBefore)
+            ->whereDoesntHave('players', fn ($query) => $query
+                ->whereNotNull('user_id')
+                ->where('last_seen_at', '>=', $staleBefore))
+            ->get()
             ->each(function (MafiaRoom $room) {
-                $room->update(['status' => 'cancelled']);
+                $room->update(['status' => 'cancelled', 'abandoned_at' => now(), 'phase_deadline_at' => null]);
                 MafiaRoomCancelled::dispatch($room);
             });
     }

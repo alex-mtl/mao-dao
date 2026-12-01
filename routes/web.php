@@ -121,6 +121,9 @@ Route::post('/quiz/quizzes/{quiz}/attempts', [QuizAttemptController::class, 'sto
 Route::get('/quiz/quiz-attempts/{quizAttempt}', [QuizAttemptController::class, 'show'])->name('quiz-attempts.show');
 Route::get('/mafia', [MafiaController::class, 'index'])->name('mafia.index');
 
+// A member's public card: where player avatars lead. Open to guests.
+Route::get('/u/{user}', \App\Http\Controllers\UserPageController::class)->whereNumber('user')->name('users.show');
+
 // Server-to-server only (plan Phase 7) — the media-sfu sidecar, a
 // separate Node.js process with no user session of its own, calls this
 // to ask "can this viewer see this target right now". Authenticated by

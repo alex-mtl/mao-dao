@@ -59,18 +59,20 @@ return [
     ],
 
     /*
-     * A lobby whose game-host hasn't been seen (no heartbeat/request) for
-     * this long is treated as abandoned and cancelled by mafia:tick —
-     * same pattern and same reasoning as race.host_disconnect_timeout_seconds.
+     * A room, started or not, in which no seated player has been seen for
+     * this long is closed by mafia:tick: status "cancelled" + abandoned_at.
+     * The row is kept (statistics, investigations). Spectators don't count.
      */
-    'lobby_host_disconnect_timeout_seconds' => 30,
+    'abandoned_after_seconds' => 600,
+
+    // In the open games list: not heard from for this long = shown offline.
+    'list_offline_after_seconds' => 60,
 
     /*
      * An in-game player whose last_seen_at is older than this is flagged
      * "disconnected" by mafia:tick (plan §8) — separate from, and shorter
-     * than, the lobby timeout above since a mid-game silence should be
-     * caught faster (it blocks the whole table's progress on votes/night
-     * actions, not just one player's own lobby wait).
+     * than, the abandonment timeout above since a mid-game silence blocks
+     * the whole table's progress on votes and night actions.
      */
     'player_disconnect_timeout_seconds' => 20,
 
@@ -82,8 +84,8 @@ return [
 
     /*
      * mafia:cleanup (added alongside the full phase engine in Phase 3)
-     * deletes finished/cancelled rooms older than this, mirroring
-     * race.cleanup_after_hours.
+     * deletes lobbies cancelled before the game ever started once older than
+     * this. Started and abandoned rooms are kept.
      */
     'cleanup_after_hours' => 24,
 

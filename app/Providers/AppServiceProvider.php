@@ -2,6 +2,14 @@
 
 namespace App\Providers;
 
+use App\Events\Mafia\MafiaActionRecorded;
+use App\Events\Mafia\MafiaGameOver;
+use App\Events\Mafia\MafiaGameStarting;
+use App\Events\Mafia\MafiaLobbyUpdated;
+use App\Events\Mafia\MafiaPhaseChanged;
+use App\Events\Mafia\MafiaPlayerConnectionChanged;
+use App\Events\Mafia\MafiaRoomCancelled;
+use App\Events\Mafia\MafiaRoomListChanged;
 use App\Models\MafiaRoom;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Http\Request;
@@ -28,6 +36,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(Request $request): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Anything that changes a row of the open Mafia games list.
+        Event::listen([
+            MafiaActionRecorded::class,
+            MafiaGameOver::class,
+            MafiaGameStarting::class,
+            MafiaLobbyUpdated::class,
+            MafiaPhaseChanged::class,
+            MafiaPlayerConnectionChanged::class,
+            MafiaRoomCancelled::class,
+        ], fn () => MafiaRoomListChanged::dispatch());
 
         Event::listen(SocialiteWasCalled::class, [TelegramExtendSocialite::class, 'handle']);
 

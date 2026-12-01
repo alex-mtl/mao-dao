@@ -25,7 +25,7 @@ export default function History({ games }) {
                                     <li key={game.id} className="flex items-center justify-between gap-3 py-3">
                                         <div>
                                             <div className="font-medium text-ink-900">
-                                                {t('mafia.history_room', { code: game.roomCode })}
+                                                {game.roomName || t('mafia.default_room_name', { name: game.hostName })}
                                             </div>
                                             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-500">
                                                 <span>{t('mafia.play_your_role', { role: t(`mafia.role_${game.role}`) })}</span>

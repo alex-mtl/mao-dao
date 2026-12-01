@@ -51,4 +51,11 @@ return [
     'delete_confirm_heading' => 'Êtes-vous sûr de vouloir supprimer votre compte ?',
     'delete_confirm_description' => "Une fois votre compte supprimé, toutes ses ressources et données seront définitivement supprimées. Veuillez saisir votre mot de passe pour confirmer que vous souhaitez supprimer définitivement votre compte.",
     'password_placeholder' => 'Mot de passe',
+
+    'public_games' => 'Parties de Mafia jouées',
+    'public_add' => 'Ajouter en ami',
+    'public_sent' => 'Demande envoyée',
+    'public_friends' => 'Vous êtes amis',
+    'public_incoming' => 'Vous a envoyé une demande d’ami',
+    'public_edit' => 'Modifier mon profil',
 ];

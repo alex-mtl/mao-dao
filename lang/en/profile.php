@@ -51,4 +51,11 @@ return [
     'delete_confirm_heading' => 'Are you sure you want to delete your account?',
     'delete_confirm_description' => 'Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
     'password_placeholder' => 'Password',
+
+    'public_games' => 'Mafia games played',
+    'public_add' => 'Add friend',
+    'public_sent' => 'Request sent',
+    'public_friends' => 'You are friends',
+    'public_incoming' => 'Sent you a friend request',
+    'public_edit' => 'Edit my profile',
 ];

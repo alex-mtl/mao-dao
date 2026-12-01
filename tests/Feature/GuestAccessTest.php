@@ -89,23 +89,74 @@ test('creating and personal pages still need an account', function () {
     $this->post('/mafia/rooms')->assertRedirect(route('login'));
 });
 
+/** A room as the open games list wants it: its creator seated and online. */
+function openMafiaRoom(array $attributes = []): MafiaRoom
+{
+    $room = MafiaRoom::factory()->create(['status' => 'lobby', ...$attributes]);
+    $room->players()->create(['user_id' => $room->host_user_id, 'slot' => 1, 'is_game_host' => true, 'last_seen_at' => now()]);
+
+    return $room;
+}
+
 test('the Mafia section is public and lists only rooms without a password', function () {
-    $open = MafiaRoom::factory()->create(['status' => 'lobby']);
-    MafiaRoom::factory()->create(['status' => 'lobby', 'settings' => ['password_hash' => 'x']]);
-    MafiaRoom::factory()->create(['status' => 'game_over']);
+    $open = openMafiaRoom(['name' => 'Friday table']);
+    openMafiaRoom(['settings' => ['password_hash' => 'x']]);
+    openMafiaRoom(['status' => 'game_over']);
+    MafiaRoom::factory()->create(['status' => 'lobby']); // nobody in it
 
     $this->get('/mafia')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Mafia/Index')
             ->has('rooms', 1)
-            ->where('rooms.0.code', $open->room_code)
-            ->where('rooms.0.status', 'lobby'));
+            ->where('rooms.0.name', 'Friday table')
+            ->where('rooms.0.url', route('mafia.show', $open->room_code))
+            ->where('rooms.0.status', 'lobby')
+            ->has('rooms.0.slots', 10)
+            ->where('rooms.0.slots.0.userId', $open->host_user_id)
+            ->where('rooms.0.slots.0.status', 'not_ready')
+            ->where('rooms.0.slots.1', null));
+});
+
+test('a running game shows who is out or offline, never a role', function () {
+    $room = openMafiaRoom(['status' => 'day', 'current_day' => 2, 'started_at' => now()]);
+    $room->players()->create(['user_id' => User::factory()->create()->id, 'slot' => 2, 'status' => 'killed', 'role' => 'don', 'last_seen_at' => now()]);
+    $room->players()->create(['user_id' => User::factory()->create()->id, 'slot' => 3, 'last_seen_at' => now()->subMinutes(2)]);
+    $room->players()->create(['user_id' => null, 'slot' => 4, 'role' => 'mafia']);
+
+    $this->get('/mafia')->assertInertia(fn ($page) => $page
+        ->where('rooms.0.slots.0.status', 'alive')
+        ->where('rooms.0.slots.1.status', 'killed')
+        ->missing('rooms.0.slots.1.role')
+        ->where('rooms.0.slots.2.status', 'offline')
+        ->where('rooms.0.slots.3', null));
+});
+
+test('a new room keeps the name its creator typed, or none', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/mafia/rooms', ['name' => '  My table ']);
+    $this->actingAs($user)->post('/mafia/rooms', ['name' => '']);
+
+    expect(MafiaRoom::orderBy('id')->pluck('name')->all())->toBe(['My table', null]);
+});
+
+test('a player card is public and shows no private data', function () {
+    $user = User::factory()->create();
+
+    $this->get(route('users.show', $user))->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Users/Show')
+        ->where('profile.name', $user->name)
+        ->missing('profile.email')
+        ->where('relation', 'guest'));
+
+    $this->actingAs(User::factory()->create())->get(route('users.show', $user))
+        ->assertInertia(fn ($page) => $page->where('relation', 'none'));
 });
 
 test('the platform home carries the same public lists', function () {
     $quiz = publishedQuiz();
-    $room = MafiaRoom::factory()->create(['status' => 'lobby']);
+    $room = openMafiaRoom(['name' => 'Home table']);
 
     $this->get('/')
         ->assertOk()
@@ -114,7 +165,7 @@ test('the platform home carries the same public lists', function () {
             ->where('games.0.key', 'quiz')
             ->where('games.0.items.0.title', $quiz->title)
             ->where('games.1.key', 'mafia')
-            ->where('games.1.items.0.title', $room->room_code));
+            ->where('games.1.items.0.title', $room->name));
 });
 
 test('rooms with a signed-in viewer\'s friends are highlighted', function () {
@@ -123,7 +174,7 @@ test('rooms with a signed-in viewer\'s friends are highlighted', function () {
     \App\Models\FriendRequest::create(['sender_id' => $viewer->id, 'recipient_id' => $friend->id, 'status' => 'accepted']);
 
     $room = MafiaRoom::factory()->create(['status' => 'lobby']);
-    \App\Models\MafiaPlayer::factory()->create(['mafia_room_id' => $room->id, 'user_id' => $friend->id, 'slot' => 1]);
+    \App\Models\MafiaPlayer::factory()->create(['mafia_room_id' => $room->id, 'user_id' => $friend->id, 'slot' => 1, 'last_seen_at' => now()]);
 
     $this->actingAs($viewer)->get('/mafia')
         ->assertInertia(fn ($page) => $page->where('rooms.0.hasFriends', true));

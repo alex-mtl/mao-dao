@@ -115,7 +115,7 @@ export default function Lobby({ room, snapshot, myPlayerId, inviteUrl, spectator
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // Clipboard unavailable — non-fatal, the code itself is on screen.
+            // Clipboard unavailable — non-fatal, the address bar still has the link.
         }
     };
 
@@ -213,8 +213,8 @@ export default function Lobby({ room, snapshot, myPlayerId, inviteUrl, spectator
                             <p className="text-[length:var(--info-label)] font-semibold uppercase tracking-wide text-ink-500">
                                 {t('mafia.room_label')}
                             </p>
-                            <p className="break-all font-heading text-[length:var(--info-heading)] font-bold leading-tight tracking-[0.15em] text-primary-700">
-                                {room.code}
+                            <p className="break-words font-heading text-[length:var(--info-heading)] font-bold leading-tight text-primary-700">
+                                {room.name || t('mafia.default_room_name', { name: room.hostName })}
                             </p>
 
                             <div className="flex flex-wrap justify-center gap-1">

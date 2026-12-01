@@ -24,8 +24,8 @@ class WelcomeController extends Controller
             $items = match ($key) {
                 'mafia' => $mafiaRooms->publicRooms($viewer, 5)->map(fn (array $room) => [
                     'kind' => 'room',
-                    'title' => $room['code'],
-                    'players' => $room['players'],
+                    'title' => $room['name'],
+                    'host' => $room['host'],
                     'playersCount' => $room['playersCount'],
                     'seats' => $room['seats'],
                     'status' => $room['status'],

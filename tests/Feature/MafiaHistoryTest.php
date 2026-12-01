@@ -15,7 +15,7 @@ test('a finished game the user played in appears in their history with the corre
 
     $response->assertInertia(fn ($page) => $page
         ->component('Mafia/History')
-        ->where('games.data.0.roomCode', $room->room_code)
+        ->where('games.data.0.hostName', $room->host->name)
         ->where('games.data.0.role', 'sheriff')
         ->where('games.data.0.won', true)
     );

@@ -94,7 +94,7 @@ export default function Home({ games, canLogin, canRegister }) {
                                                     <span className="min-w-0 truncate text-ink-700">
                                                         {item.kind === 'room' ? (
                                                             <>
-                                                                <span className="font-semibold tracking-widest">{item.title}</span>
+                                                                <span className="font-semibold">{item.title || t('mafia.default_room_name', { name: item.host })}</span>
                                                                 <span className="ml-2 text-ink-400">
                                                                     {item.playersCount}/{item.seats}
                                                                     {item.status === 'playing' && ` · ${t('platform.room_status_playing')}`}

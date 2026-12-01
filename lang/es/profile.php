@@ -51,4 +51,11 @@ return [
     'delete_confirm_heading' => '¿Estás seguro de que deseas eliminar tu cuenta?',
     'delete_confirm_description' => 'Una vez que se elimine tu cuenta, todos sus recursos y datos se eliminarán permanentemente. Introduce tu contraseña para confirmar que deseas eliminar tu cuenta de forma permanente.',
     'password_placeholder' => 'Contraseña',
+
+    'public_games' => 'Partidas de Mafia jugadas',
+    'public_add' => 'Añadir amigo',
+    'public_sent' => 'Solicitud enviada',
+    'public_friends' => 'Sois amigos',
+    'public_incoming' => 'Te envió una solicitud de amistad',
+    'public_edit' => 'Editar mi perfil',
 ];

@@ -16,7 +16,7 @@ function StateMessage({ title, description }) {
     );
 }
 
-export default function Join({ state, code, playerCount, maxPlayers, requiresPassword, watchUrl = null }) {
+export default function Join({ state, code, name = null, hostName = null, playerCount, maxPlayers, requiresPassword, watchUrl = null }) {
     const { t } = useLaravelReactI18n();
     // A guest can land here too (a cancelled or unknown room): they have no
     // account menu to show.
@@ -38,8 +38,8 @@ export default function Join({ state, code, playerCount, maxPlayers, requiresPas
                         <p className="text-xs font-semibold uppercase tracking-wide text-primary-600">
                             {t('mafia.room_label')}
                         </p>
-                        <p className="mt-1 font-heading text-3xl font-bold tracking-widest text-ink-900">
-                            {code}
+                        <p className="mt-1 break-words font-heading text-2xl font-bold text-ink-900">
+                            {name || t('mafia.default_room_name', { name: hostName })}
                         </p>
                     </div>
 

@@ -6,6 +6,7 @@ use App\Events\Mafia\MafiaActionRecorded;
 use App\Events\Mafia\MafiaGameStarting;
 use App\Events\Mafia\MafiaLobbyUpdated;
 use App\Events\Mafia\MafiaRoomCancelled;
+use App\Events\Mafia\MafiaRoomListChanged;
 use App\Events\Mafia\MafiaSignalReceived;
 use App\Models\MafiaAction;
 use App\Models\MafiaPlayer;
@@ -183,12 +184,13 @@ class MafiaController extends Controller
     {
         $games = MafiaPlayer::where('user_id', $request->user()->id)
             ->whereHas('room', fn ($q) => $q->where('status', 'game_over'))
-            ->with('room')
+            ->with('room.host:id,name')
             ->orderByDesc('created_at')
             ->paginate(15)
             ->through(fn (MafiaPlayer $p) => [
                 'id' => $p->id,
-                'roomCode' => $p->room->room_code,
+                'roomName' => $p->room->name,
+                'hostName' => $p->room->host?->name,
                 'role' => $p->role,
                 'team' => $p->team(),
                 'won' => $p->team() === $p->room->winner_team,
@@ -211,12 +213,14 @@ class MafiaController extends Controller
 
         $validated = $request->validate([
             'password' => ['nullable', 'string', 'max:64'],
+            'name' => ['nullable', 'string', 'max:60'],
         ]);
 
         $room = DB::transaction(function () use ($request, $validated) {
             $room = MafiaRoom::create([
                 'host_user_id' => $request->user()->id,
                 'room_code' => MafiaRoom::generateUniqueRoomCode(),
+                'name' => trim($validated['name'] ?? '') ?: null,
                 'status' => 'lobby',
                 'settings' => [
                     'password_hash' => filled($validated['password'] ?? null) ? Hash::make($validated['password']) : null,
@@ -239,6 +243,8 @@ class MafiaController extends Controller
 
             return $room;
         });
+
+        MafiaRoomListChanged::dispatch();
 
         return redirect()->route('mafia.lobby', $room->room_code);
     }
@@ -287,6 +293,8 @@ class MafiaController extends Controller
         return Inertia::render('Mafia/Join', [
             'state' => $state,
             'code' => $room->room_code,
+            'name' => $room->name,
+            'hostName' => $room->host?->name,
             'playerCount' => $playerCount,
             'maxPlayers' => config('mafia.seats'),
             'requiresPassword' => (bool) ($room->settings['password_hash'] ?? null),
@@ -526,6 +534,8 @@ class MafiaController extends Controller
         return Inertia::render('Mafia/Lobby', [
             'room' => [
                 'code' => $room->room_code,
+                'name' => $room->name,
+                'hostName' => $room->host?->name,
                 'seats' => config('mafia.seats'),
             ],
             // Nested under one key (rather than spread as top-level props)

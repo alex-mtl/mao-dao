@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 #[Fillable([
-    'host_user_id', 'room_code', 'status', 'stage', 'state', 'settings', 'current_day',
-    'phase_deadline_at', 'winner_team', 'started_at', 'finished_at',
+    'host_user_id', 'room_code', 'name', 'status', 'stage', 'state', 'settings', 'current_day',
+    'phase_deadline_at', 'winner_team', 'started_at', 'finished_at', 'abandoned_at',
 ])]
 class MafiaRoom extends Model
 {
@@ -27,6 +27,7 @@ class MafiaRoom extends Model
             'phase_deadline_at' => 'datetime',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'abandoned_at' => 'datetime',
         ];
     }
 
@@ -298,12 +299,17 @@ class MafiaRoom extends Model
     }
 
     /**
+     * Only lobbies cancelled before a game started are thrown away; played
+     * and abandoned rooms stay (history, statistics).
+     *
      * Opportunistic cleanup, run on every new room creation — this app has
      * no cron scheduler wired up, mirroring RaceRoom::deleteStaleFinishedRooms().
      */
     public static function deleteStaleFinishedRooms(): int
     {
         return self::whereIn('status', ['game_over', 'cancelled'])
+            ->whereNull('started_at')
+            ->whereNull('abandoned_at')
             ->where('updated_at', '<', now()->subHours(config('mafia.cleanup_after_hours')))
             ->delete();
     }

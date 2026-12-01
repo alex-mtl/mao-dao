@@ -461,3 +461,21 @@ continue through every phase. What exists now:
   regression from it); discipline/warnings still isn't built, so there's
   no server-issued warning for camera/mic misbehavior either.
 
+
+## Open games list and deserted rooms (2026-12-01)
+
+- `/mafia` is a table, one row per game: name, stage, ten seat circles (photo +
+  status badge, link to the player card `/u/{id}`), Join / Watch. Built by
+  `MafiaRoomListService` (never carries a role); password rooms are not listed.
+  The room code is not shown anywhere on pages, it only lives in the URL.
+- `mafia_rooms.name` is optional; empty = "Game by <creator>", translated on
+  the client (`mafia.default_room_name`).
+- Live: every room event also fires the empty `MafiaRoomListChanged` on the
+  public channel `mafia-rooms` (AppServiceProvider); the page re-reads `rooms`
+  and also polls every 20 s (nobody announces a player going silent).
+- A room, lobby or running game, with no seated player seen for
+  `abandoned_after_seconds` (10 min) is closed by `mafia:tick`:
+  `status = cancelled` + `abandoned_at`. This replaced the 30 s "game-host
+  left the lobby" rule. Without it a game with empty seats never ends.
+- `deleteStaleFinishedRooms()` now removes only lobbies cancelled before the
+  game started; played and abandoned rooms are kept (history, statistics).
