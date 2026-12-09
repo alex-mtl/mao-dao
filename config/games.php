@@ -23,7 +23,7 @@ return [
     ],
     'guessword' => [
         'route' => 'guessword.index',
-        'create' => null,
+        'create' => 'guessword.index',
         'accent' => 'lime',
     ],
 ];

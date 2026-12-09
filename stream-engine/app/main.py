@@ -39,13 +39,10 @@ async def run():
         loop = asyncio.get_running_loop()
         tasks += [loop.create_task(manager.tg_bot.setup()), loop.create_task(manager.tg_bot.reaper())]
         print(f"[tg-app] room {rid}: page http://localhost:{config.PORT}{config.BASE_PATH}/tg/")
-    if config.WEB_APP_ROOM:                        # the site's browser game: one permanent room (app/web_app.py)
-        from .tg_bot import new_tg_room
-        if config.WEB_APP_ROOM not in manager.rooms:
-            new_tg_room(manager, config.WEB_APP_ROOM)
-        if not manager.rooms[config.WEB_APP_ROOM].running:
-            await manager.start(config.WEB_APP_ROOM)
-        print(f"[web-app] room {config.WEB_APP_ROOM}")
+    if config.WEB_APP:                             # the site's browser game: rooms come with their first player (app/web_app.py)
+        from .web_app import reaper as web_reaper
+        tasks.append(asyncio.get_running_loop().create_task(web_reaper(manager)))
+        print("[web-app] on")
     bonuses = asyncio.get_running_loop().create_task(manager.bonus_sync())   # noqa: F841 (kept alive)
     server = uvicorn.Server(uvicorn.Config(create_app(manager), host=config.HOST, port=config.PORT,
                                            log_level="warning", ws_ping_interval=20))

@@ -33,6 +33,6 @@ return [
     'open_quiz' => "Abrir",
     'sign_in_to_save' => "Inicia sesión para guardar tus resultados y participar en carreras.",
     'guessword_name' => 'Adivina la palabra',
-    'guessword_description' => 'Una palabra secreta. Escribe la tuya y mira cuán cerca está en significado — gana quien la diga primero. Juega aquí, en el navegador.',
+    'guessword_description' => 'Crea una partida e invita a tus amigos, o únete a una abierta: adivina la palabra secreta por su significado. Juega directamente en el navegador.',
     'play_now' => 'Jugar',
 ];

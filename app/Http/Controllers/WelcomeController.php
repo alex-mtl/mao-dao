@@ -16,11 +16,11 @@ use Inertia\Response;
  */
 class WelcomeController extends Controller
 {
-    public function __invoke(Request $request, MafiaRoomListService $mafiaRooms): Response
+    public function __invoke(Request $request, MafiaRoomListService $mafiaRooms, AppGamesGuesswordServicesWebLobby $guessword): Response
     {
         $viewer = $request->user();
 
-        $games = collect(config('games'))->map(function (array $game, string $key) use ($viewer, $mafiaRooms) {
+        $games = collect(config('games'))->map(function (array $game, string $key) use ($viewer, $mafiaRooms, $guessword) {
             $items = match ($key) {
                 'mafia' => $mafiaRooms->publicRooms($viewer, 5)->map(fn (array $room) => [
                     'kind' => 'room',
@@ -38,6 +38,12 @@ class WelcomeController extends Controller
                         'title' => $quiz->title,
                         'url' => route('quizzes.show', $quiz),
                     ])->all(),
+                'guessword' => collect($guessword->openGames()['games'])->take(4)->map(fn (array $g) => [
+                    'kind' => 'gwgame',
+                    'title' => $g['name'],
+                    'online' => $g['online'],
+                    'url' => $g['url'],
+                ])->all(),
                 default => [],
             };
 

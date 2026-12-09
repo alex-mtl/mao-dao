@@ -95,10 +95,10 @@ function RoundEnd({ state }) {
     );
 }
 
-export default function PlayBoard() {
+export default function PlayBoard({ code }) {
     const { t } = useLaravelReactI18n();
     const authUser = usePage().props.auth.user;
-    const { status, me, state, mine, place, feedback, clock, send } = useGuessGame();
+    const { status, me, state, mine, place, feedback, clock, send } = useGuessGame(code);
     const [tab, setTab] = useState('words');
     const [word, setWord] = useState('');
     const input = useRef(null);
@@ -208,7 +208,6 @@ export default function PlayBoard() {
                         )}
                     </section>
 
-                    <p className="text-center text-xs text-ink-400">{t('guessword.play_lang_note')}</p>
                     <p className="text-center text-xs text-ink-500">
                         {authUser ? (
                             t('guessword.play_you_as', { name: me?.name ?? authUser.name })

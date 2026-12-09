@@ -23,11 +23,11 @@ function engineRooms(array $rooms = []): array
 it('shows the section to everyone and the start button only to streamers', function () {
     Http::fake(['engine.test/internal/rooms' => Http::response(engineRooms())]);
 
-    $this->get('/guessword')->assertOk()->assertInertia(fn ($p) => $p
+    $this->get('/guessword/tiktok')->assertOk()->assertInertia(fn ($p) => $p
         ->component('Guessword/Index')->where('canStart', false)->where('engineOnline', true));
 
     $streamer = withPack(User::factory()->create(['email' => 'streamer@example.com']));
-    $this->actingAs($streamer)->get('/guessword')
+    $this->actingAs($streamer)->get('/guessword/tiktok')
         ->assertInertia(fn ($p) => $p->where('canStart', true));
 });
 
@@ -40,7 +40,7 @@ it('lists only the rooms the engine reports as running', function () {
         ['id' => $a->engineId(), 'running' => true],
     ]))]);
 
-    $this->get('/guessword')->assertInertia(fn ($p) => $p
+    $this->get('/guessword/tiktok')->assertInertia(fn ($p) => $p
         ->has('games', 1)
         ->where('games.0.streamer', 'Mao')
         ->where('games.0.tiktokUrl', 'https://www.tiktok.com/@mao.montreal/live'));
@@ -49,7 +49,7 @@ it('lists only the rooms the engine reports as running', function () {
 it('says when the engine is down instead of failing', function () {
     Http::fake(['engine.test/*' => Http::response('', 500)]);
 
-    $this->get('/guessword')->assertOk()->assertInertia(fn ($p) => $p->where('engineOnline', false));
+    $this->get('/guessword/tiktok')->assertOk()->assertInertia(fn ($p) => $p->where('engineOnline', false));
 });
 
 it('gives every streamer only their own room, never another one', function () {
@@ -72,7 +72,7 @@ it('gives every streamer only their own room, never another one', function () {
         ->assertInertia(fn ($p) => $p->where('room.controlUrl', $roomB->controlUrl()));
 
     // the public section page lists running games without any room link
-    expect($this->get('/guessword')->getContent())->not->toContain($roomA->control_token)
+    expect($this->get('/guessword/tiktok')->getContent())->not->toContain($roomA->control_token)
         ->not->toContain($roomA->overlay_token);
 });
 
@@ -87,7 +87,7 @@ it('lets a super admin into every room and nobody else', function () {
     $admin = User::factory()->create();
     $admin->role()->associate(Role::factory()->create(['slug' => Role::SUPER_ADMIN]))->save();
 
-    $this->actingAs($admin)->get('/guessword')->assertInertia(fn ($p) => $p->where('isAdmin', true));
+    $this->actingAs($admin)->get('/guessword/tiktok')->assertInertia(fn ($p) => $p->where('isAdmin', true));
     $this->actingAs($admin)->get('/guessword/rooms')->assertInertia(fn ($p) => $p
         ->component('Guessword/Rooms')->has('rooms', 1)->where('rooms.0.id', $room->id)->where('rooms.0.tiktok', 'mao'));
     $this->actingAs($admin)->get('/guessword/rooms/'.$room->id)->assertInertia(fn ($p) => $p
@@ -102,7 +102,7 @@ it('lets a super admin into every room and nobody else', function () {
     // the streamer (with the streamer pack) and an ordinary user: not the list, not someone's room by id
     $other = withPack(User::factory()->create(['email' => 'other@example.com']));
     foreach ([$streamer, $other, User::factory()->create()] as $u) {
-        $this->actingAs($u)->get('/guessword')->assertInertia(fn ($p) => $p->where('isAdmin', false));
+        $this->actingAs($u)->get('/guessword/tiktok')->assertInertia(fn ($p) => $p->where('isAdmin', false));
         $this->actingAs($u)->get('/guessword/rooms')->assertForbidden();
         $this->actingAs($u)->get('/guessword/rooms/'.$room->id)->assertForbidden();
         $this->actingAs($u)->post('/guessword/rooms/'.$room->id.'/stop')->assertForbidden();

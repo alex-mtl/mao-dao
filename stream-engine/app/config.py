@@ -111,6 +111,7 @@ TG_APP_IDLE_SEC = _f("TG_APP_IDLE_SEC", 120)              # nobody has the page 
 TG_APP_UNLOAD_SEC = _f("TG_APP_UNLOAD_SEC", 300)          # ... this long -> a group's room leaves memory (app/tg_bot.py)
 TG_APP_PUBLIC_URL = os.getenv("TG_APP_PUBLIC_URL", "").rstrip("/")   # e.g. https://mao-dao.com/guessword/engine:
                                                          # the bot's webhook and its private-chat button; empty = no webhook
-WEB_APP_ROOM = os.getenv("WEB_APP_ROOM", "")             # the site's browser game (app/web_app.py): its room's id; empty = off
+WEB_APP = _b("WEB_APP")                                  # the site's browser game (app/web_app.py): rooms members make on mao-dao.com
+WEB_APP_MAX_ROOMS = _i("WEB_APP_MAX_ROOMS", 300)         # at most this many such rooms are kept by the engine
 TG_APP_BOT_USERNAME = os.getenv("TG_APP_BOT_USERNAME", "")   # links t.me/<bot>?startapp=...; getMe fills it at start
 GOAL_TARGET = _i("GOAL_TARGET", 0)                       # follows this stream; 0 hides the goal bar

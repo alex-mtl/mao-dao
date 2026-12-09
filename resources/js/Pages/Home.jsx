@@ -79,14 +79,14 @@ export default function Home({ games, canLogin, canRegister }) {
                                     )}
                                 </div>
 
-                                {game.items.length > 0 || game.key !== 'guessword' ? (
+                                {(
                                 <div className="mt-auto border-t border-warm-200 pt-4">
                                     <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500">
-                                        {t(game.key === 'quiz' ? 'platform.new_quizzes_heading' : 'platform.open_rooms_heading')}
+                                        {t({ quiz: 'platform.new_quizzes_heading', guessword: 'guessword.lobby_open_games' }[game.key] ?? 'platform.open_rooms_heading')}
                                     </h3>
                                     {game.items.length === 0 ? (
                                         <p className="mt-2 text-sm text-ink-400">
-                                            {t(game.key === 'quiz' ? 'platform.no_quizzes' : 'platform.no_open_rooms')}
+                                            {t({ quiz: 'platform.no_quizzes', guessword: 'guessword.lobby_none' }[game.key] ?? 'platform.no_open_rooms')}
                                         </p>
                                     ) : (
                                         <ul className="mt-2 space-y-2">
@@ -98,7 +98,12 @@ export default function Home({ games, canLogin, canRegister }) {
                                                     }`}
                                                 >
                                                     <span className="min-w-0 truncate text-ink-700">
-                                                        {item.kind === 'room' ? (
+                                                        {item.kind === 'gwgame' ? (
+                                                            <>
+                                                                <span className="font-semibold">{item.title}</span>
+                                                                <span className="ml-2 text-ink-400">{t('guessword.lobby_online', { n: item.online })}</span>
+                                                            </>
+                                                        ) : item.kind === 'room' ? (
                                                             <>
                                                                 <span className="font-semibold">{item.title || t('mafia.default_room_name', { name: item.host })}</span>
                                                                 <span className="ml-2 text-ink-400">
@@ -116,14 +121,14 @@ export default function Home({ games, canLogin, canRegister }) {
                                                         )}
                                                     </span>
                                                     <Link href={item.url} className="shrink-0 font-semibold text-primary-700 hover:underline">
-                                                        {t(item.kind === 'room' ? 'platform.watch_room' : 'platform.open_quiz')}
+                                                        {t(item.kind === 'gwgame' ? 'guessword.lobby_join' : item.kind === 'room' ? 'platform.watch_room' : 'platform.open_quiz')}
                                                     </Link>
                                                 </li>
                                             ))}
                                         </ul>
                                     )}
                                 </div>
-                                ) : null}
+                                )}
                             </section>
                         );
                     })}

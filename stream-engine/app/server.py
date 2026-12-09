@@ -488,6 +488,13 @@ def create_app(manager):
         from . import web_app
         await web_app.gate(manager, websocket)
 
+    @app.get("/internal/web-rooms")
+    def web_rooms_list(req: Request):
+        """the site's lobby: players now / phase of every browser-game room, by code"""
+        internal(req)
+        from . import web_app
+        return {"rooms": web_app.web_rooms(manager)}
+
     @app.post("/tg/hook")
     async def tg_hook(req: Request):
         """the Mini App bot's updates from Telegram (setWebhook with our secret header)"""

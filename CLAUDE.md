@@ -11,7 +11,7 @@ a quiz app and the quiz is simply the *first game*.
 |---|---|---|
 | Quizzes (solo quizzes + Race Mode) — first game | `/quiz` | [`docs/games/quiz.md`](docs/games/quiz.md) |
 | Mafia (10-seat social deduction, voice/video) — second game | `/mafia` | [`docs/games/mafia.md`](docs/games/mafia.md) |
-| Guess the Word — third game: played in the browser on the site (members and guests), by TikTok LIVE viewers in a streamer's room (which also plays Anagram and Quiz) and in Telegram | `/guessword` | [`docs/games/guessword.md`](docs/games/guessword.md); plan: `../Stream Games — Requirements and Implementation Plan.md`, section 0 |
+| Guess the Word — third game: a lobby of games members create on the site (open / closed, guests may play), TikTok LIVE streamers (`/guessword/tiktok`; their room also plays Anagram and Quiz) and Telegram | `/guessword` | [`docs/games/guessword.md`](docs/games/guessword.md); plan: `../Stream Games — Requirements and Implementation Plan.md`, section 0 |
 
 More games will follow (prototypes such as `../flight-shooter` live in their
 own folders until they are merged in; `../election-game` is frozen at tag
@@ -573,8 +573,8 @@ up first (`/home/ubuntu/quiz-<timestamp>-pre-<what>.tgz`); never data
   `/var/www/quiz/stream-engine` (files owned `ubuntu:ubuntu`), venv `.venv`,
   listens on `127.0.0.1:8770`, nginx serves it at `/guessword/engine/`; data in
   `/var/lib/guessword-engine` (never touch). Environment: `/etc/guessword-engine.env`
-  (`WEB_APP_ROOM=web` turns on the site's browser game, see docs/games/guessword.md "Browser game"),
-  (root-only; back it up before editing). It holds `PLATFORM_URL=https://mao-dao.com` —
+  (root-only; back it up before editing; `WEB_APP=1` there turns on the site's browser
+  game, see docs/games/guessword.md "Browser game"). It holds `PLATFORM_URL=https://mao-dao.com` —
   the engine syncs viewers' bonuses with Laravel's DB (docs/games/guessword.md).
 - Before replacing, check the server copies equal the previous commit
   (`md5sum` vs `git show HEAD~1:<file>`), so nobody's hot-fix is overwritten.

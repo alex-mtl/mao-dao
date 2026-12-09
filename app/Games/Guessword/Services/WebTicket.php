@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Games\Guessword\Services;
 
+use App\Games\Guessword\Models\GuesswordGame;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
  * The browser game's sign-in to the engine (stream-engine/app/web_app.py): a short-lived ticket
- * "<base64url(JSON {id, name, avatar, exp})>.<HMAC-SHA256 hex>" signed with the shared engine secret.
- * A member plays as "u<id>" with their name and photo, a guest as "wg<random>" (kept in the session)
- * under a temporary nickname.
+ * "<base64url(JSON)>.<HMAC-SHA256 hex>" signed with the shared engine secret. It carries who plays
+ * (a member "u<id>" with name and photo, or a guest "wg<random>" kept in the session under a temporary
+ * nickname) and the room: its code and settings, from which the engine makes the room on the first visit.
  */
 class WebTicket
 {
@@ -24,7 +25,7 @@ class WebTicket
     }
 
     /** @return array{token: string, name: string, member: bool, expires: int} */
-    public function issue(Request $request): array
+    public function issue(Request $request, GuesswordGame $game): array
     {
         $user = $request->user();
         $exp = time() + self::TTL;
@@ -46,7 +47,11 @@ class WebTicket
         }
 
         return [
-            'token' => $this->sign(['id' => $id, 'name' => mb_substr($name, 0, 24), 'avatar' => $avatar, 'exp' => $exp]),
+            'token' => $this->sign([
+                'id' => $id, 'name' => mb_substr($name, 0, 24), 'avatar' => $avatar, 'exp' => $exp,
+                'room' => $game->code, 'title' => $game->name, 'lang' => $game->lang,
+                'level' => $game->level, 'round_min' => $game->round_min,
+            ]),
             'name' => $name,
             'member' => $user instanceof User,
             'expires' => $exp,

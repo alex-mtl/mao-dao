@@ -7,7 +7,7 @@ const FATAL = { 4401: 'auth', 4404: 'no_room' };
  * websocket, sends the ticket and keeps what the engine pushes (state / mine / guess / reject), reconnecting with a
  * growing pause. Same protocol as the Telegram Mini App (docs/games/guessword.md).
  */
-export default function useGuessGame() {
+export default function useGuessGame(code) {
     const [status, setStatus] = useState('connecting');   // connecting | online | offline | unavailable | auth | no_room
     const [me, setMe] = useState(null);
     const [state, setState] = useState(null);
@@ -28,7 +28,7 @@ export default function useGuessGame() {
 
         let ticket;
         try {
-            const r = await fetch(route('guessword.play.ticket'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            const r = await fetch(route('guessword.play.ticket', code), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             if (r.status === 503) return setStatus('unavailable');
             if (!r.ok) throw new Error('ticket');
             ticket = await r.json();
@@ -74,7 +74,7 @@ export default function useGuessGame() {
             setStatus('offline');
             timer.current = setTimeout(connect, Math.min(10000, 500 * 2 ** retry.current++));
         };
-    }, []);
+    }, [code]);
 
     useEffect(() => {
         stopped.current = false;
@@ -95,7 +95,7 @@ export default function useGuessGame() {
             ws.current = null;
             s?.close();
         };
-    }, [connect]);
+    }, [connect, code]);
 
     const send = useCallback((word) => {
         const s = ws.current;

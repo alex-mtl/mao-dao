@@ -57,9 +57,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/guessword/clients/{user}/pack', [ClientAccountsController::class, 'pack'])->name('guessword.clients.pack');
 });
 
-Route::get('/guessword', [GuesswordController::class, 'index'])->name('guessword.index');
-// the browser game: a signed ticket for the engine's websocket, for members and guests (PlayController)
-Route::get('/guessword/play/ticket', [PlayController::class, 'ticket'])->middleware('throttle:60,1')->name('guessword.play.ticket');
+// the TikTok LIVE streamers' page (the streamers' part of the section, as it was)
+Route::get('/guessword/tiktok', [GuesswordController::class, 'index'])->name('guessword.tiktok');
+
+// the section's home: the lobby of games made on the site (PlayController); public, like every section
+Route::get('/guessword', [PlayController::class, 'lobby'])->name('guessword.index');
+Route::get('/guessword/lobby/games', [PlayController::class, 'games'])->middleware('throttle:60,1')->name('guessword.lobby.games');
+Route::post('/guessword/play', [PlayController::class, 'store'])->middleware('auth')->name('guessword.play.store');
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/guessword/play/{code}', [PlayController::class, 'show'])->where('code', '[a-z0-9]{8}')->name('guessword.play');
+    Route::get('/guessword/play/{code}/ticket', [PlayController::class, 'ticket'])->where('code', '[a-z0-9]{8}')->name('guessword.play.ticket');
+});
+Route::middleware('auth')->group(function () {
+    Route::patch('/guessword/play/{code}', [PlayController::class, 'update'])->where('code', '[a-z0-9]{8}')->name('guessword.play.update');
+    Route::delete('/guessword/play/{code}', [PlayController::class, 'destroy'])->where('code', '[a-z0-9]{8}')->name('guessword.play.destroy');
+});
 
 // the streamer app (stream-client/): access key → one-time sign-in address and the overlay link
 Route::middleware('throttle:20,1')->group(function () {
