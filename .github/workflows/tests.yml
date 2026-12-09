@@ -61,4 +61,12 @@ jobs:
           npm run build
 
       - name: Run tests
-        run: php artisan test
+        # the failures are repeated as annotations, readable through the public API without a log-in
+        run: |
+          set +e
+          php artisan test 2>&1 | tee test-output.txt
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -E "FAILED|Failed asserting|Exception|Error|Expected|Unable|Tests:" test-output.txt | head -30 | cut -c1-300 | sed 's/^/::error::/'
+          fi
+          exit $code
