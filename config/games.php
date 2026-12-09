@@ -21,4 +21,9 @@ return [
         'create' => 'mafia.index',
         'accent' => 'magenta',
     ],
+    'guessword' => [
+        'route' => 'guessword.index',
+        'create' => null,
+        'accent' => 'lime',
+    ],
 ];

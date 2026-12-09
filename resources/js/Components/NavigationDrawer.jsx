@@ -12,6 +12,7 @@ import {
     Squares2X2Icon,
     PlusCircleIcon,
     PuzzlePieceIcon,
+    ChatBubbleBottomCenterTextIcon,
     UserPlusIcon,
     UserGroupIcon,
     UserCircleIcon,
@@ -130,6 +131,14 @@ export default function NavigationDrawer({ show, onClose, user }) {
                                         onClick={onClose}
                                     >
                                         {t('nav.mafia')}
+                                    </ResponsiveNavLink>
+                                    <ResponsiveNavLink
+                                        href={route('guessword.index')}
+                                        active={route().current('guessword.*')}
+                                        icon={ChatBubbleBottomCenterTextIcon}
+                                        onClick={onClose}
+                                    >
+                                        {t('nav.guessword')}
                                     </ResponsiveNavLink>
                                 </NavSection>
 

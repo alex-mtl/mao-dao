@@ -190,9 +190,10 @@ class TgApp:
         return self.admin_state(done)
 
     # ------------------------------------------------------------------ one player
-    async def session(self, ws, user, is_admin=False):
-        """one websocket of the page (already authenticated by tg_bot.gate), until the disconnect"""
-        p = Player(ws, viewer_of(user))
+    async def session(self, ws, user, is_admin=False, viewer=None):
+        """one websocket of the page (already authenticated by tg_bot.gate / web_app.gate), until the disconnect;
+        viewer = a ready Viewer (the site's players), else made from the Telegram user"""
+        p = Player(ws, viewer or viewer_of(user))
         p.admin = is_admin
         self.players[ws] = p
         self.empty_since = None

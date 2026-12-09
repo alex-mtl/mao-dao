@@ -23,6 +23,9 @@ export default function PlatformFooter() {
                         <Link href={route('mafia.index')} className="block text-ink-500 hover:text-ink-900">
                             {t('platform.section_mafia')}
                         </Link>
+                        <Link href={route('guessword.index')} className="block text-ink-500 hover:text-ink-900">
+                            {t('platform.section_guessword')}
+                        </Link>
                     </div>
                     <div className="space-y-2">
                         <p className="font-semibold text-ink-700">{t('platform.footer_account')}</p>

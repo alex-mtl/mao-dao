@@ -17,4 +17,5 @@ return [
     'mafia' => 'Mafia',
     'profile' => 'Profile',
     'log_out' => 'Log Out',
+    'guessword' => 'Guess the Word',
 ];

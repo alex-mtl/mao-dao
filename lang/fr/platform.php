@@ -32,4 +32,7 @@ return [
     'no_quizzes' => "Pas encore de quiz.",
     'open_quiz' => "Ouvrir",
     'sign_in_to_save' => "Connectez-vous pour garder vos résultats et participer aux courses.",
+    'guessword_name' => 'Devine le mot',
+    'guessword_description' => 'Un mot secret. Tapez le vôtre et voyez à quel point il est proche par le sens — le premier à le trouver gagne. Jouez ici, dans le navigateur.',
+    'play_now' => 'Jouer',
 ];

@@ -1,10 +1,12 @@
 import PlatformLayout from '@/Layouts/PlatformLayout';
 import { Head, Link } from '@inertiajs/react';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
+import PlayBoard from './Play/PlayBoard';
 
 /**
- * Guess the Word for TikTok LIVE: the streams playing it right now and, for streamers with
- * access to the TikTok mode, the way into their own room. Public, like every section.
+ * Guess the Word: the browser game (members and guests, PlayBoard) and below it the TikTok LIVE streams
+ * playing it right now and, for streamers with access to the TikTok mode, the way into their own room.
+ * Public, like every section.
  */
 export default function Index({ games, engineOnline, canStart, isAdmin }) {
     const { t } = useLaravelReactI18n();
@@ -14,7 +16,7 @@ export default function Index({ games, engineOnline, canStart, isAdmin }) {
         <PlatformLayout>
             <Head title={t('guessword.title')} />
 
-            <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h1 className="font-heading text-2xl font-bold text-ink-900">{t('guessword.title')}</h1>
@@ -40,7 +42,11 @@ export default function Index({ games, engineOnline, canStart, isAdmin }) {
                     </div>
                 </div>
 
-                <section aria-labelledby="gw-running" className="mt-8">
+                <div className="mt-6">
+                    <PlayBoard />
+                </div>
+
+                <section aria-labelledby="gw-running" className="mt-12 mx-auto max-w-3xl">
                     <h2 id="gw-running" className="font-heading text-lg font-bold text-ink-900">
                         {t('guessword.running_heading')}
                     </h2>

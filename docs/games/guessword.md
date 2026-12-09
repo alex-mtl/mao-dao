@@ -1,13 +1,13 @@
 # Guess the Word for TikTok LIVE — third game
 
-Status: **pilot** (2026-10-20). Not in the platform's main menu yet; the section answers at `/guessword`.
+Status: **pilot** (2026-10-20); the browser game since 2026-12-09. Third section of the platform (menu, home, footer); answers at `/guessword`.
 Plan and decisions: `../../../Stream Games — Requirements and Implementation Plan.md`, section 0.
 
 ## What it is
 
 A streamer runs the game during their TikTok LIVE: viewers type words in the TikTok chat, the game ranks
-them by meaning and shows who is closest on an overlay that TikTok LIVE Studio captures. A web-only mode
-(play on the site without TikTok) is planned later, not now.
+them by meaning and shows who is closest on an overlay that TikTok LIVE Studio captures. The same game is also played on
+the site in a browser ("Browser game" below) and from Telegram ("Telegram Mini App" below).
 
 ## Pieces
 
@@ -489,6 +489,32 @@ did not reach 06.10 in 3 min). Measured 31.10: 90 s of the digest in 280 s, 767 
 `node tiktok-clips/tools/dev-digest.js` builds `dev-log.json` and serves the page at
 `http://localhost:8791/DevDigest/`. Recordings without a known room id are found by their start time
 (extension 0.2.0: `replay` with an empty room id and a start, nearest within 3 min; matches `localhost:*`).
+
+## Browser game (since 2026-12-09)
+
+`/guessword` is the game itself (public: members and guests); under it the list of streams playing now and, for
+streamers, the way into their room.
+
+- **Room**: one permanent engine room, `WEB_APP_ROOM` (production: `web`; empty = the browser game is off). It is made
+  like a Mini App room (`tg_bot.new_tg_room`: Russian, 10 min rounds, 10 s breaks, `tg_app` flag, so the platform's bonus
+  sync skips it) and has a `TgApp` (`app/tg_app.py`): the same word rules, the same slim state, the same per-player
+  word rate (`TG_APP_WORD_SEC`), the same idle pause when nobody has the page open. Its leaderboard is its own.
+  The dictionary is Russian only for now (the page says so in 4 languages).
+- **Transport**: the browser connects straight to the engine, no Laravel per word: `wss://<host>/guessword/engine/web/ws`
+  (nginx's engine location; the address is built from the request's host). First frame `{"ticket": "..."}`, then the Mini
+  App protocol (`hello`, `state`, `mine`, `guess`, `reject`; client sends `{"word": "..."}`).
+- **Sign-in**: `GET /guessword/play/ticket` (`PlayController`, `ServicesWebTicket`, throttled) returns
+  `{token, ws, name, member}`. The token is `base64url(JSON {id, name, avatar, exp}).hex(HMAC-SHA256(secret, payload))`
+  with the shared engine secret (`GUESSWORD_ENGINE_SECRET` = `INTERNAL_SECRET`), valid 1 h (the page fetches a new one
+  on every reconnect). Member: id `u<account id>`, own name and photo. Guest: id `wg<random>` and the nickname
+  `Guest NNNN` (4 languages), both kept in the session. The engine (`app/web_app.py`, `check_ticket`) accepts only
+  ids of those two shapes, so a browser player can never be a TikTok `@id` or a Telegram `tg<id>`.
+- **Page**: `resources/js/Pages/Guessword/Index.jsx` → `Play/PlayBoard.jsx` (round chip, timer, hint, round end card,
+  closest words with the player's own highlighted, own words with places, leaders), `Play/useGuessGame.js` (ticket,
+  socket, reconnect). Theme tokens only; on a phone the input comes first, on a desktop the table is on the left.
+- **Tests**: `tests/Feature/Guessword/GuesswordPlayTest.php` (ticket, guest / member, secret), engine
+  `tests/test_web_app.py` (listed in `.github/workflows/engine.yml`).
+- **Switching on**: add `WEB_APP_ROOM=web` to `/etc/guessword-engine.env`, restart the engine; nginx needs no change.
 
 ## Telegram Mini App (prototype, 2026-11-03; group rooms 2026-11-04)
 

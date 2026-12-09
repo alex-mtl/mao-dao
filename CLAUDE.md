@@ -11,7 +11,7 @@ a quiz app and the quiz is simply the *first game*.
 |---|---|---|
 | Quizzes (solo quizzes + Race Mode) — first game | `/quiz` | [`docs/games/quiz.md`](docs/games/quiz.md) |
 | Mafia (10-seat social deduction, voice/video) — second game | `/mafia` | [`docs/games/mafia.md`](docs/games/mafia.md) |
-| Guess the Word for TikTok LIVE streamers — third game (**planned**, not in the main menu yet; the room also plays Anagram and Quiz) | `/guessword` | [`docs/games/guessword.md`](docs/games/guessword.md); plan: `../Stream Games — Requirements and Implementation Plan.md`, section 0 |
+| Guess the Word — third game: played in the browser on the site (members and guests), by TikTok LIVE viewers in a streamer's room (which also plays Anagram and Quiz) and in Telegram | `/guessword` | [`docs/games/guessword.md`](docs/games/guessword.md); plan: `../Stream Games — Requirements and Implementation Plan.md`, section 0 |
 
 More games will follow (prototypes such as `../flight-shooter` live in their
 own folders until they are merged in; `../election-game` is frozen at tag
@@ -25,7 +25,7 @@ service. Everything that serves the platform lives here:
 ```
 app/ ...              Laravel: the platform core + the games
 media-sfu/            Node sidecar: voice/video for Mafia
-stream-engine/        Python sidecar: Guess the Word for TikTok LIVE (planned)
+stream-engine/        Python sidecar: Guess the Word (browser game, TikTok LIVE, Telegram Mini App)
 stream-client/        Tauri desktop app for streamers: the room in a window + localhost overlay link (README there)
 services/
   telegram-bot/       AWS Lambda: the Telegram bot (from the tiktok-tg-bot repo, planned)
@@ -573,6 +573,7 @@ up first (`/home/ubuntu/quiz-<timestamp>-pre-<what>.tgz`); never data
   `/var/www/quiz/stream-engine` (files owned `ubuntu:ubuntu`), venv `.venv`,
   listens on `127.0.0.1:8770`, nginx serves it at `/guessword/engine/`; data in
   `/var/lib/guessword-engine` (never touch). Environment: `/etc/guessword-engine.env`
+  (`WEB_APP_ROOM=web` turns on the site's browser game, see docs/games/guessword.md "Browser game"),
   (root-only; back it up before editing). It holds `PLATFORM_URL=https://mao-dao.com` —
   the engine syncs viewers' bonuses with Laravel's DB (docs/games/guessword.md).
 - Before replacing, check the server copies equal the previous commit

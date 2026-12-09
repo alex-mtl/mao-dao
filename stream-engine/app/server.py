@@ -481,6 +481,13 @@ def create_app(manager):
             return
         await manager.tg_bot.gate(websocket)
 
+    @app.websocket("/web/ws")
+    async def web_ws(websocket: WebSocket):
+        """the site's browser players (app/web_app.py): the first frame is a ticket signed by Laravel"""
+        await websocket.accept()
+        from . import web_app
+        await web_app.gate(manager, websocket)
+
     @app.post("/tg/hook")
     async def tg_hook(req: Request):
         """the Mini App bot's updates from Telegram (setWebhook with our secret header)"""

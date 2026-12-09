@@ -5,6 +5,7 @@ use App\Games\Guessword\Http\Controllers\BonusesController;
 use App\Games\Guessword\Http\Controllers\ClientAccountsController;
 use App\Games\Guessword\Http\Controllers\ClientController;
 use App\Games\Guessword\Http\Controllers\GuesswordController;
+use App\Games\Guessword\Http\Controllers\PlayController;
 use App\Games\Guessword\Http\Controllers\QuizBankController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,6 +58,8 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/guessword', [GuesswordController::class, 'index'])->name('guessword.index');
+// the browser game: a signed ticket for the engine's websocket, for members and guests (PlayController)
+Route::get('/guessword/play/ticket', [PlayController::class, 'ticket'])->middleware('throttle:60,1')->name('guessword.play.ticket');
 
 // the streamer app (stream-client/): access key → one-time sign-in address and the overlay link
 Route::middleware('throttle:20,1')->group(function () {

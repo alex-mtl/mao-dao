@@ -32,4 +32,7 @@ return [
     'no_quizzes' => "No quizzes yet.",
     'open_quiz' => "Open",
     'sign_in_to_save' => "Log in to keep your results and take part in races.",
+    'guessword_name' => 'Guess the Word',
+    'guessword_description' => 'One secret word. Type yours and see how close it is in meaning — the first to name it wins. Play right here in the browser.',
+    'play_now' => 'Play',
 ];
