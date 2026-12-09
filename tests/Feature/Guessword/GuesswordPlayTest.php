@@ -8,7 +8,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $this->withoutVite();
     config(['guessword.engine_secret' => 's3cret', 'guessword.engine_url' => 'http://engine.test']);
-    Http::fake(['engine.test/internal/web-rooms' => Http::response(['rooms' => []])]);
+    app()->instance('gw.live', []);              // what the engine says is playing now: code => {online}
+    Http::fake(fn () => Http::response(['rooms' => app('gw.live')]));
 });
 
 /** the engine's check (stream-engine/app/web_app.py check_ticket), in PHP */
@@ -45,7 +46,7 @@ it('shows the lobby to everyone, with open games only', function () {
 
 it('puts the live player count of the engine in the lobby row', function () {
     $g = makeGame();
-    Http::fake(['engine.test/internal/web-rooms' => Http::response(['rooms' => [$g->code => ['online' => 3]]])]);
+    app()->instance('gw.live', [$g->code => ['online' => 3]]);
 
     $this->getJson('/guessword/lobby/games')->assertOk()->assertJsonPath('games.0.online', 3);
 });
@@ -69,8 +70,11 @@ it('lets a member make a game and send friends to it, a guest cannot', function 
     expect($game->name)->toContain('Anna')->and($game->level)->toBe(2)   // hard exists in Russian only
         ->and($game->visibility)->toBe('closed')->and($game->round_min)->toBe(20)->and($game->code)->toMatch('/^[a-z0-9]{8}$/');
 
-    // a closed game is not in the lobby but anyone with the link opens it, guests too
-    auth()->logout();
+});
+
+it('does not list a closed game but opens it by its link, for guests too', function () {
+    $game = makeGame(['visibility' => 'closed']);
+
     $this->get('/guessword')->assertInertia(fn (Assert $p) => $p->has('games', 0));
     $this->get(route('guessword.play', $game->code))->assertOk()->assertInertia(fn (Assert $p) => $p
         ->component('Guessword/Play')->where('game.isOwner', false)->where('game.visibility', 'closed'));
