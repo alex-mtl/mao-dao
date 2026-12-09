@@ -1,15 +1,15 @@
 /** Rank -> theme-token classes (the engine's TEMPERATURE_BOUNDS: perfect, burning, very hot, hot, warm, cold). */
 const BOUNDS = [
-    [1, 'bg-accent-600'],
-    [10, 'bg-danger-500'],
-    [50, 'bg-secondary-500'],
-    [200, 'bg-warning-500'],
-    [1000, 'bg-success-500'],
-    [5000, 'bg-info-500'],
+    [1, 'bg-accent-600 text-white'],
+    [10, 'bg-danger-500 text-white'],
+    [50, 'bg-secondary-500 text-white'],
+    [200, 'bg-warning-500 text-ink-900'],
+    [1000, 'bg-success-500 text-white'],
+    [5000, 'bg-info-500 text-white'],
 ];
 
 export function rankColor(rank) {
-    return (BOUNDS.find(([max]) => rank <= max) ?? [0, 'bg-warm-400'])[1];
+    return (BOUNDS.find(([max]) => rank <= max) ?? [0, 'bg-warm-300 text-ink-900'])[1];
 }
 
 /** 0..1: how close a place is, on a log scale of the dictionary's size. */

@@ -1,5 +1,5 @@
 import PlatformFooter from '@/Components/PlatformFooter';
-import SectionBrand, { useIsMafiaSection } from '@/Components/SectionBrand';
+import SectionBrand, { useIsGameScreen } from '@/Components/SectionBrand';
 import { ArrowsPointingOutIcon } from '@heroicons/react/24/outline';
 import { Link } from '@inertiajs/react';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
@@ -16,7 +16,7 @@ import useSectionRoutes from '@/hooks/useSectionRoutes';
 export default function SpectatorLayout({ children, header = null, hideChrome = false, onEnterFullscreen = null, loginLabelKey = 'mafia.log_in_to_play', showRegister = false }) {
     const { t } = useLaravelReactI18n();
     const { quizRoute } = useSectionRoutes();
-    const isMafia = useIsMafiaSection();
+    const isMafia = useIsGameScreen();
 
     return (
         <div className="min-h-screen bg-warm-100">

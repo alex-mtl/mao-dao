@@ -814,4 +814,5 @@ return [
     'level_1' => 'Facile',
     'level_2' => 'Normal',
     'level_3' => 'Difficile',
+    'play_menu' => 'Infos de la partie',
 ];

@@ -19,6 +19,17 @@ export function useIsMafiaSection() {
     return useCurrentSection() === 'mafia';
 }
 
+/**
+ * True on a game screen, which is sized to the viewport: any /mafia/* page and a Guess the Word game
+ * (/guessword/play/<code>). No banner and no footer there.
+ */
+export function useIsGameScreen() {
+    const { url } = usePage();
+    const path = (url || window.location.pathname).split('?')[0];
+
+    return useIsMafiaSection() || /^\/guessword\/play\/[a-z0-9]{8}\/?$/.test(path);
+}
+
 /** Section display name (localized), or null on platform pages. */
 export function useSectionName() {
     const { t } = useLaravelReactI18n();

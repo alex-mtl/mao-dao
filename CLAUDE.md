@@ -114,6 +114,15 @@ note turns out to apply to all games, move it here.
   name (`SectionBrand`) — "Quiz Platform" under `/quiz`, "Mafia" under
   `/mafia`.
 - **Game boards size from `vw`** (CSS variables on the grid), not fixed pixels.
+- **Game screens use the whole screen on a phone (owner's rule, 2026-12-09).** The page a
+  person plays on fills the viewport under the thin header (`h-[calc(100dvh-3.5rem)]`, `dvh`
+  not `vh`; no footer, no banner: `useIsGameScreen()` in `SectionBrand.jsx` lists such
+  paths) and shows only what the game is played with — for a word game the table of words
+  and the input pinned to the bottom. Everything secondary (the room's name and settings,
+  invite link, who you play as, rules, one's own history) is behind a menu button or a tab,
+  never a block between the player and the table. The model is the Telegram Mini App
+  (`stream-engine/app/web/tg/index.html`): thin status row, tabs, the list fills the rest,
+  input at the bottom. Check every new game screen at 375x667 before shipping.
 - **Errors are styled** by the shared `Error` / game-specific pages; never
   leave a bare framework 404.
 - **Section routing**: a game lives under its own URL prefix; read "Two

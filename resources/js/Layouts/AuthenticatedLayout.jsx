@@ -1,5 +1,5 @@
 import PlatformFooter from '@/Components/PlatformFooter';
-import SectionBrand, { useIsMafiaSection } from '@/Components/SectionBrand';
+import SectionBrand, { useIsGameScreen } from '@/Components/SectionBrand';
 import { PendingValidationBadge, PendingValidationBanner } from '@/Components/EmailVerificationNotice';
 import Avatar from '@/Components/Avatar';
 import Dropdown from '@/Components/Dropdown';
@@ -28,7 +28,7 @@ export default function AuthenticatedLayout({ header, children, hideChrome = fal
     const { t } = useLaravelReactI18n();
     const user = usePage().props.auth.user;
     const { quizRoute } = useSectionRoutes();
-    const isMafia = useIsMafiaSection();
+    const isMafia = useIsGameScreen();
 
     const [drawerOpen, setDrawerOpen] = useState(false);
 
