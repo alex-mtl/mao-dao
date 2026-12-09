@@ -501,12 +501,12 @@ TikTok LIVE streamers' part is untouched and now lives at `/guessword/tiktok` (r
 - **Who**: opening the lobby, a game and playing needs no account (guests get a temporary nickname `Guest NNNN`);
   making a game needs an account (not a streamer-app client account), up to `GuesswordGame::MAX_PER_USER` (5) games each.
   Owner: open / closed switch, delete (also a super admin). Everyone: the invite link button.
-- **Data** (Laravel): `guessword_games` (`AppGamesGuesswordModelsGuesswordGame`): code, owner, name (default
+- **Data** (Laravel): `guessword_games` (`App\Games\Guessword\Models\GuesswordGame`): code, owner, name (default
   "<name>'s game"), visibility, lang (ru / en / fr / es), level (1 easy, 2 normal, 3 hard = ru only), round_min (10 / 20 / 30),
   `last_active_at` (touched when a ticket is issued; a game unopened for 7 days leaves the lobby list). Settings are
   fixed at creation (only open / closed changes).
 - **Lobby**: `PlayController::lobby` (`Pages/Guessword/Lobby.jsx`): open games, busiest first, polled every 8 s from
-  `GET /guessword/lobby/games`; live player counts come from the engine (`ServicesWebLobby` ->
+  `GET /guessword/lobby/games`; live player counts come from the engine (`Services\WebLobby` ->
   `GET /internal/web-rooms`); the member's own games above. The platform home's Guess the Word card lists the same.
 - **Room in the engine**: `web_<code>`, made by the engine when the first player comes (`app/web_app.py`
   `new_web_room`: the Mini App machinery, `tg_app` flag, short breaks, `TgApp` for words / state / per-player word rate /
@@ -516,7 +516,7 @@ TikTok LIVE streamers' part is untouched and now lives at `/guessword/tiktok` (r
 - **Transport**: the browser connects straight to the engine, no Laravel per word: `wss://<host>/guessword/engine/web/ws`
   (host from the request). First frame `{"ticket": "..."}`, then the Mini App protocol (`hello`, `state`, `mine`, `guess`,
   `reject`; the client sends `{"word": "..."}`).
-- **Sign-in**: `GET /guessword/play/<code>/ticket` (`ServicesWebTicket`, throttled) -> `{token, ws, name, member}`. Token =
+- **Sign-in**: `GET /guessword/play/<code>/ticket` (`Services\WebTicket`, throttled) -> `{token, ws, name, member}`. Token =
   `base64url(JSON {id, name, avatar, exp, room, title, lang, level, round_min}).hex(HMAC-SHA256(secret, payload))` with the shared
   engine secret, valid 1 h (the page asks again on every reconnect). Member id `u<account id>` with own name and photo;
   guest `wg<random>` kept in the session. The engine (`check_ticket`) accepts only those id shapes (never a TikTok `@id` or
