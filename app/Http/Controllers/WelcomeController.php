@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Games\Guessword\Services\WebLobby;
 use App\Models\Quiz;
 use App\Services\MafiaRoomListService;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Inertia\Response;
  */
 class WelcomeController extends Controller
 {
-    public function __invoke(Request $request, MafiaRoomListService $mafiaRooms, AppGamesGuesswordServicesWebLobby $guessword): Response
+    public function __invoke(Request $request, MafiaRoomListService $mafiaRooms, WebLobby $guessword): Response
     {
         $viewer = $request->user();
 
