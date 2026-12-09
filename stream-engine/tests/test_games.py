@@ -761,6 +761,11 @@ class MaoCallTest(unittest.TestCase):
         g.on_comment(Viewer("nobody", "Nobody", "", 1), "мао внимание")     # not a leader: nothing
         self.assertEqual(events, [])
         self.assertNotIn("nobody", g.players)                               # and not a guess
+        g.on_comment(Viewer("lvl5", "Lvl5", "", 1, fan=5), "мао внимание")  # team level 5: not above 5
+        self.assertEqual(events, [])
+        g.on_comment(Viewer("lvl6", "Lvl6", "", 1, fan=6), "мао внимание")  # team level 6: allowed
+        self.assertEqual(events[-1][0], "mao_call")
+        events.clear(); g.mao_call_t -= 31
         g.on_comment(Viewer("champ", "Champ", "", 1), "Мао, ВНИМАНИЕ!")
         self.assertEqual(events[-1], ("mao_call", {"name": "Champ", "uid": "champ", "avatar": ""}))
         g.on_comment(Viewer("champ", "Champ", "", 1), "мао внимание")       # within 30 s: ignored

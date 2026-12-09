@@ -36,11 +36,12 @@ HINT_WORDS = {"подсказка", "hint"}
 # "my hints" in chat: the ticker tells the viewer how many hints they have on account
 MY_HINTS_WORDS = {"мои подсказки", "мои подскази", "какие подсказки", "сколько подсказок",
                   "my hints", "mes indices", "mis pistas"}
-# "мао внимание": a leader of the day / round calls the host (red ticker + voice), once per MAO_CALL_SEC
+# "мао внимание": a team member above level 5, or a leader of the day / round, calls the host (red ticker + voice), once per MAO_CALL_SEC
 MAO_CALL_WORDS = {"мао внимание", "mao внимание", "mao attention"}
 LAST_ROUND_WORDS = {"что было", "прошлый раунд", "last round", "what was it"}   # anyone: the last round on the ticker
 LAST_ROUND_SEC = 20                              # ... at most this often
 MAO_CALL_SEC = 30
+MAO_CALL_MIN_FAN = 6        # team (fan club) level above 5 may call too
 SETTER_TICKER_SEC = 120                          # "this word was picked by ..." on the ticker every 2 minutes
 LOG_EVENTS = {"round_start", "gift", "hint", "boost", "steal", "new_leader", "winner", "timeout", "mao_call",
               "setter_hint"}
@@ -1126,7 +1127,9 @@ class GuessGame(BaseGame):
     def call_host(self, viewer, now=None):
         """A leader of the day (stream champion) or of the round calls the host: red ticker + voice x3."""
         now = now or time.time()
-        if viewer.id not in self.stats.champion_ids() and viewer.id not in self._round_champion_ids():
+        if (viewer.fan or 0) < MAO_CALL_MIN_FAN and viewer.id not in self.stats.champion_ids() \
+                and viewer.id not in self._round_champion_ids():
+            print(f"[guess] {viewer.name} calls Mao: refused (team level {viewer.fan or 0}, not a leader)")
             return False
         if now - self.mao_call_t < MAO_CALL_SEC:
             print(f"[guess] {viewer.name} calls Mao: too soon")
