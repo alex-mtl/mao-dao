@@ -13,9 +13,6 @@ from ..room_prefs import catalog
 from . import battles as battle_events
 
 
-_seen_scenes = set()      # badge scene names already logged (to learn which one is the team badge)
-
-
 def viewer_of(user):
     real = getattr(user, "unique_id", None) or getattr(user, "display_id", None)
     uid = str(real or getattr(user, "nickname", None) or "anon")
@@ -38,17 +35,6 @@ def viewer_of(user):
         fan = int(getattr(user, "member_level", None) or 0)   # the team (fan club) badge's level
     except Exception:
         pass
-    if not fan:                                            # member_level stays 0: read the team badge (scene FANS)
-        try:
-            infos = user._get_all_badge_info()
-            for scene, lvl in infos:
-                if "FAN" in scene and str(lvl).isdigit():
-                    fan = max(fan, int(lvl))
-            if infos and not _seen_scenes.issuperset(s for s, _ in infos):
-                _seen_scenes.update(s for s, _ in infos)
-                print(f"[badges] scenes seen: {sorted(_seen_scenes)} (e.g. {infos})")
-        except Exception:
-            pass
     num = ""
     try:
         num = str(int(getattr(user, "id", 0) or 0) or "")             # the numeric user id: stable
