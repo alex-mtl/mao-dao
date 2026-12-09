@@ -7,9 +7,10 @@ test('the platform home lists a block for every game, for guests and members ali
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Home')
-            ->has('games', 2)
+            ->has('games', 3)
             ->where('games.0.key', 'quiz')
             ->where('games.1.key', 'mafia')
+            ->where('games.2.key', 'guessword')
             ->has('games.0.items')
             ->where('canRegister', true));
 
