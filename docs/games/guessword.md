@@ -510,9 +510,13 @@ TikTok LIVE streamers' part is untouched and now lives at `/guessword/tiktok` (r
   `GET /internal/web-rooms`); the member's own games above. The platform home's Guess the Word card lists the same.
 - **Room in the engine**: `web_<code>`, made by the engine when the first player comes (`app/web_app.py`
   `new_web_room`: the Mini App machinery, `tg_app` flag, short breaks, `TgApp` for words / state / per-player word rate /
-  idle pause) with the language, level and round length from the signed ticket; dropped from memory after
-  `TG_APP_UNLOAD_SEC` without players (state stays on disk, the round paused); at most `WEB_APP_MAX_ROOMS` (300).
+  no idle pause) with the language, level and round length from the signed ticket; at most `WEB_APP_MAX_ROOMS` (300).
   A deleted game's engine data folder stays, like any room's. Each game has its own leaderboard.
+- **A round without a single word closes the game** (owner's rule, 2026-12-10): rounds run whether anyone is there
+  or not; when one ends with no accepted word, `sweep_once` (every 2 s) tells the players (`reject` `closed`, close
+  code 4410), stops the room and calls `POST /internal/guessword/games/<code>/close` (`X-Internal-Secret`), which
+  deletes the row; Laravel not answering -> retried every 30 s. So an abandoned game is gone at most two rounds
+  after its last word. The Mini App and the streamers' rooms are not affected.
 - **Transport**: the browser connects straight to the engine, no Laravel per word: `wss://<host>/guessword/engine/web/ws`
   (host from the request). First frame `{"ticket": "..."}`, then the Mini App protocol (`hello`, `state`, `mine`, `guess`,
   `reject`; the client sends `{"word": "..."}`).

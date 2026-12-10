@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const FATAL = { 4401: 'auth', 4404: 'no_room' };
+const FATAL = { 4401: 'auth', 4404: 'no_room', 4410: 'closed' };
 
 /**
  * The browser game's connection (stream-engine/app/web_app.py): asks Laravel for a signed ticket, opens the engine's
@@ -8,7 +8,7 @@ const FATAL = { 4401: 'auth', 4404: 'no_room' };
  * growing pause. Same protocol as the Telegram Mini App (docs/games/guessword.md).
  */
 export default function useGuessGame(code) {
-    const [status, setStatus] = useState('connecting');   // connecting | online | offline | unavailable | auth | no_room
+    const [status, setStatus] = useState('connecting');   // connecting | online | offline | unavailable | auth | no_room | closed
     const [me, setMe] = useState(null);
     const [state, setState] = useState(null);
     const [mine, setMine] = useState([]);
@@ -30,6 +30,7 @@ export default function useGuessGame(code) {
         try {
             const r = await fetch(route('guessword.play.ticket', code), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             if (r.status === 503) return setStatus('unavailable');
+            if (r.status === 404) return setStatus('closed');   // deleted meanwhile
             if (!r.ok) throw new Error('ticket');
             ticket = await r.json();
         } catch {

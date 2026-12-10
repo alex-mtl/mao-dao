@@ -71,6 +71,7 @@ class Room:
                 from .tg_app import TgApp
                 if not self.tg_app or self.tg_app.hub is not hub:   # a room dropped from memory has a new hub
                     self.tg_app = TgApp(hub)
+                self.tg_app.idle_pause = not self.cfg.get("web_code")   # a game of the site: app/web_app.py
                 jobs.append(self.tg_app.broadcaster())
                 if self.cfg.get("simulate"):
                     jobs.append(hub.simulator())

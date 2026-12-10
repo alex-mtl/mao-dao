@@ -7,9 +7,11 @@ import hmac
 import json
 import time
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 from app import web_app
-from app.web_app import check_ticket, reap_once, room_options, viewer_of, web_rooms
+from app.web_app import check_ticket, room_options, viewer_of, web_rooms
 
 SECRET = "s3cret"
 
@@ -81,22 +83,84 @@ class _Manager:
         self.stopped.append(rid)
 
 
-class LobbyAndReaperTest(unittest.TestCase):
+class LobbyTest(unittest.TestCase):
     def test_web_rooms_lists_only_site_rooms(self):
         m = _Manager({"web_abcd1234": _Room({"web_code": "abcd1234"}, app=_App({1, 2})),
                       "gw1": _Room({}), "tgapp": _Room({"tg_code": "x"})})
         self.assertEqual(web_rooms(m), {"abcd1234": {"online": 2, "running": True, "phase": "playing", "round": 4}})
 
-    def test_idle_room_is_unloaded_busy_one_stays(self):
-        now = time.time()
-        idle = _Room({"web_code": "aaaaaaaa"}, app=_App(set(), empty_since=now - 10_000))
-        busy = _Room({"web_code": "bbbbbbbb"}, app=_App({1}, empty_since=None))
-        fresh = _Room({"web_code": "cccccccc"}, app=_App(set(), empty_since=now - 5))
-        other = _Room({"tg_code": "x"}, app=_App(set(), empty_since=now - 10_000))
-        m = _Manager({"web_aaaaaaaa": idle, "web_bbbbbbbb": busy, "web_cccccccc": fresh, "tgg_x": other})
-        asyncio.run(reap_once(m, now))
-        self.assertEqual(m.stopped, ["web_aaaaaaaa"])
-        self.assertIsNone(idle.tg_app)
+
+class _Socket:
+    def __init__(self):
+        self.sent, self.code = [], None
+
+    async def send_text(self, text):
+        self.sent.append(json.loads(text))
+
+    async def close(self, code=None):
+        self.code = code
+
+
+def _game(phase="playing", guesses=0, frozen=None):
+    players = {"u1": SimpleNamespace(guesses=guesses)} if guesses else {}
+    return SimpleNamespace(phase=phase, round_id=4, frozen=frozen, players=players)
+
+
+class _Closing(_Manager):
+    def __init__(self, rooms):
+        super().__init__(rooms)
+        self.started, self.deleted = [], []
+
+    async def start(self, rid):
+        self.started.append(rid)
+
+    async def delete(self, rid):
+        self.deleted.append(rid)
+        del self.rooms[rid]
+
+
+def _room(game, players=(), cfg=None, running=True):
+    app = SimpleNamespace(game=game, players={ws: None for ws in players}, woke=False)
+    app.wake = lambda now=None: setattr(app, "woke", True)
+    return _Room(cfg if cfg is not None else {"web_code": "aaaaaaaa"}, running=running, app=app)
+
+
+class SweepTest(unittest.TestCase):
+    def sweep(self, room, told=True):
+        m = _Closing({"web_aaaaaaaa": room})
+        with mock.patch.object(web_app, "tell_platform", return_value=told) as tell:
+            asyncio.run(web_app.sweep_once(m, 1000))
+        return m, tell
+
+    def test_round_without_a_word_closes_the_game(self):
+        ws = _Socket()
+        m, tell = self.sweep(_room(_game("winner"), players=[ws]))
+        self.assertEqual(m.deleted, ["web_aaaaaaaa"])
+        tell.assert_called_once_with("aaaaaaaa")
+        self.assertEqual((ws.sent, ws.code), ([{"type": "reject", "reason": "closed"}], 4410))
+
+    def test_a_word_or_a_running_round_keeps_the_game(self):
+        for game in (_game("winner", guesses=1), _game("playing")):
+            m, tell = self.sweep(_room(game))
+            self.assertEqual((m.deleted, m.stopped), ([], []))
+            tell.assert_not_called()
+
+    def test_platform_down_the_room_waits_closed(self):
+        room = _room(_game("finished"))
+        m, _ = self.sweep(room, told=False)
+        self.assertEqual((m.stopped, m.deleted), (["web_aaaaaaaa"], []))
+        self.assertTrue(room.cfg["web_closed"])
+
+    def test_stopped_room_is_started_idle_pause_lifted(self):
+        m, _ = self.sweep(_room(_game(), running=False))
+        self.assertEqual(m.started, ["web_aaaaaaaa"])
+        room = _room(_game(frozen={"idle": True}))
+        self.sweep(room)
+        self.assertTrue(room.tg_app.woke)
+
+    def test_other_rooms_are_left_alone(self):
+        m, _ = self.sweep(_room(_game("winner"), cfg={"tg_code": "x"}))
+        self.assertEqual(m.deleted, [])
 
 
 if __name__ == "__main__":

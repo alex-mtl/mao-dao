@@ -78,6 +78,9 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('/guessword/client/api/session', [ClientController::class, 'session'])->name('guessword.client.session');
     Route::get('/guessword/client/enter/{code}', [ClientController::class, 'enter'])->name('guessword.client.enter');
 });
+// the engine: a game made on the site is over (a round without a word, stream-engine/app/web_app.py)
+Route::post('/internal/guessword/games/{code}/close', [PlayController::class, 'engineClose'])
+    ->where('code', '[a-z0-9]{8}')->name('internal.guessword.games.close');
 // the engine: viewers' bonuses (stream-engine/app/bonuses.py), header X-Internal-Secret
 Route::get('/internal/guessword/bonuses', [BonusesController::class, 'engineBalances'])->name('internal.guessword.bonuses');
 Route::post('/internal/guessword/bonuses', [BonusesController::class, 'engineOps'])->name('internal.guessword.bonuses.ops');

@@ -94,6 +94,7 @@ class TgApp:
         self.players = {}             # websocket -> Player (one person may have two: phone + desktop)
         self.sent = ""                # the last state sent, as JSON (nothing changed -> nothing sent)
         self.empty_since = time.time()  # nobody has the page open since then (None = someone has)
+        self.idle_pause = True          # False: the site's games, their rounds run on (app/web_app.py)
 
     # ------------------------------------------------------------------ nobody plays -> the game stands still
     # The host's pause of the game (timers frozen, no words, no new rounds, no ranker calls), marked "idle" so that
@@ -107,6 +108,8 @@ class TgApp:
             return
         if self.empty_since is None:
             self.empty_since = now
+        if not self.idle_pause:
+            return
         if now - self.empty_since >= config.TG_APP_IDLE_SEC and g.frozen is None and g.host_pause(now):
             g.frozen["idle"] = True
             g.save()

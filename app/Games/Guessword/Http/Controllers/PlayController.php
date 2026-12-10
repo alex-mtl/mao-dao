@@ -109,6 +109,16 @@ class PlayController extends Controller
         return redirect()->route('guessword.index');
     }
 
+    /** the engine: a round of this game ended without a single word, the game is deleted */
+    public function engineClose(Request $request, string $code): JsonResponse
+    {
+        $secret = (string) config('guessword.engine_secret');
+        abort_unless($secret !== '' && hash_equals($secret, (string) $request->header('X-Internal-Secret')), 403);
+        GuesswordGame::where('code', $code)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     /** who plays (member or guest) and the engine websocket's address, for one game */
     public function ticket(Request $request, WebTicket $tickets, string $code): JsonResponse
     {

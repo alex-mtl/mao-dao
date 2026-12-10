@@ -152,3 +152,17 @@ it('shows the section on the home page with its open games, and keeps the TikTok
         ->where('games', fn ($games) => collect($games)->firstWhere('key', 'guessword')['items'][0]['title'] === 'Evening'));
     $this->get('/guessword/tiktok')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Guessword/Index'));
 });
+
+it('deletes a game when the engine says a round passed without a word, and only the engine may say so', function () {
+    config(['guessword.engine_secret' => 's3cret']);
+    $game = makeGame();
+
+    $this->post("/internal/guessword/games/{$game->code}/close")->assertForbidden();
+    $this->post("/internal/guessword/games/{$game->code}/close", [], ['X-Internal-Secret' => 'wrong'])->assertForbidden();
+    expect(GuesswordGame::count())->toBe(1);
+
+    $this->post("/internal/guessword/games/{$game->code}/close", [], ['X-Internal-Secret' => 's3cret'])->assertOk();
+    expect(GuesswordGame::count())->toBe(0);
+    // asked again (the answer got lost): still fine
+    $this->post("/internal/guessword/games/{$game->code}/close", [], ['X-Internal-Secret' => 's3cret'])->assertOk();
+});

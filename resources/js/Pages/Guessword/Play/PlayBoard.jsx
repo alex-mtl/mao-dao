@@ -1,4 +1,5 @@
 import Avatar from '@/Components/Avatar';
+import { Link } from '@inertiajs/react';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
 import { useEffect, useRef, useState } from 'react';
 import useGuessGame from './useGuessGame';
@@ -123,6 +124,15 @@ export default function PlayBoard({ code, leading = null, trailing = null }) {
                     {feedback.again && <span className="ml-2 text-ink-400">{t('guessword.play_already')}</span>}
                 </span>
             );
+    }
+
+    if (status === 'closed') {
+        return (
+            <div className="space-y-3 p-4 text-center">
+                <Empty>{t('guessword.reject_closed')}</Empty>
+                <Link href={route('guessword.index')} className="font-semibold text-primary-700 hover:underline">{t('guessword.lobby_back')}</Link>
+            </div>
+        );
     }
 
     if (['unavailable', 'auth', 'no_room'].includes(status)) {
