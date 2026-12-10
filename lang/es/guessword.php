@@ -774,6 +774,7 @@ return [
     'reject_unknown' => 'No está en el diccionario',
     'reject_auth' => 'No se pudo entrar al juego',
     'reject_no_room' => 'La sala de juego no está disponible',
+    'reject_closed' => 'La partida se ha cerrado: nadie escribió una palabra en toda la ronda.',
     'play_streams' => 'En TikTok LIVE',
     'lobby_subtitle' => 'Crea una partida, invita a tus amigos y adivinen juntos la palabra secreta. Las partidas abiertas aparecen aquí; a una cerrada se entra con su enlace.',
     'lobby_create' => 'Crear partida',

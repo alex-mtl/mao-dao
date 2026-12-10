@@ -774,6 +774,7 @@ return [
     'reject_unknown' => 'Not in the dictionary',
     'reject_auth' => 'Could not sign in to the game',
     'reject_no_room' => 'The game room is not available',
+    'reject_closed' => 'The game is closed: nobody wrote a word during a round.',
     'play_streams' => 'On TikTok LIVE',
     'lobby_subtitle' => 'Make a game, call your friends, guess the secret word together. Open games are listed here; a closed game is joined by its link.',
     'lobby_create' => 'Create a game',

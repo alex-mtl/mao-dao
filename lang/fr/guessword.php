@@ -774,6 +774,7 @@ return [
     'reject_unknown' => 'Absent du dictionnaire',
     'reject_auth' => 'Connexion au jeu impossible',
     'reject_no_room' => 'La salle de jeu est indisponible',
+    'reject_closed' => 'La partie est fermée : personne n’a écrit un mot pendant une manche.',
     'play_streams' => 'Sur TikTok LIVE',
     'lobby_subtitle' => 'Créez une partie, invitez vos amis, devinez ensemble le mot secret. Les parties ouvertes sont listées ici ; une partie fermée se rejoint par son lien.',
     'lobby_create' => 'Créer une partie',
