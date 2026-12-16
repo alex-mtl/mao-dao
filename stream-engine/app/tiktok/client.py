@@ -13,6 +13,23 @@ from ..room_prefs import catalog
 from . import battles as battle_events
 
 
+def team_level(user):
+    """level in the host's team (fan club), 0 = none seen. TikTokLive's own user.member_level is always None
+    (7.0.1 reads "badges" / "badge_scene" / "log_extra", the data has the names below), so read them here"""
+    level = 0
+    for badge in getattr(user, "badge_list", None) or []:
+        try:
+            if str(getattr(badge.scene_type, "name", "")).endswith("FANS"):
+                level = max(level, int(badge.privilege_log_extra.level or 0))
+        except Exception:
+            pass
+    try:
+        level = max(level, int(user.fans_club.data.level or 0))
+    except Exception:
+        pass
+    return level
+
+
 def viewer_of(user):
     real = getattr(user, "unique_id", None) or getattr(user, "display_id", None)
     uid = str(real or getattr(user, "nickname", None) or "anon")
@@ -30,11 +47,7 @@ def viewer_of(user):
             follows = int(getattr(fi, "follow_status", 0) or 0)
     except Exception:
         pass
-    fan = 0
-    try:
-        fan = int(getattr(user, "member_level", None) or 0)   # the team (fan club) badge's level
-    except Exception:
-        pass
+    fan = team_level(user)
     num = ""
     try:
         num = str(int(getattr(user, "id", 0) or 0) or "")             # the numeric user id: stable
