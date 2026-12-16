@@ -12,8 +12,10 @@ import math
 import os
 import random
 import re
+import threading
 import time
 from collections import deque
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -59,26 +61,49 @@ _INDEXES = {}                                    # assets dir -> indexes: one co
 
 
 def load_indexes(assets_dir):
-    """{key: SemanticIndex} for every folder in assets: "en", "ru" (normal level),
-    "en-easy", "ru-easy" (easy level, the original dictionary) and "ru-hard". Loaded once per process."""
+    """{key: SemanticIndex} for every folder in assets: "en", "ru" (normal level), "en-easy", "ru-easy"
+    (easy level, the original dictionary) and "ru-hard". A dictionary takes memory only from the first
+    time a room asks for it; then one copy per process, shared by rooms."""
     if assets_dir not in _INDEXES:
-        _INDEXES[assets_dir] = _load_indexes(assets_dir)
+        _INDEXES[assets_dir] = LazyIndexes(assets_dir)
     return _INDEXES[assets_dir]
 
 
-def _load_indexes(assets_dir):
-    from .semantic import SemanticIndex
-    out = {}
-    try:
-        if os.path.exists(os.path.join(assets_dir, "vocab.txt")):     # old single-language layout
-            out["en"] = SemanticIndex(assets_dir, "en")
-        for lang in sorted(os.listdir(assets_dir)):
-            path = os.path.join(assets_dir, lang)
-            if os.path.isfile(os.path.join(path, "vocab.txt")):
-                out[lang] = SemanticIndex(path, lang.split("-")[0])
-    except Exception as e:
-        print(f"[guess] can't load word assets: {type(e).__name__}: {e}")
-    return out
+class LazyIndexes(Mapping):
+    """The dictionaries by key: which ones exist is read from the folders, each one is loaded on first use.
+    "in", len() and the keys never load anything."""
+
+    def __init__(self, assets_dir):
+        self.paths, self.loaded, self.lock = {}, {}, threading.Lock()
+        try:
+            if os.path.exists(os.path.join(assets_dir, "vocab.txt")):     # old single-language layout
+                self.paths["en"] = assets_dir
+            for key in sorted(os.listdir(assets_dir)):
+                path = os.path.join(assets_dir, key)
+                if os.path.isfile(os.path.join(path, "vocab.txt")):
+                    self.paths[key] = path
+        except OSError as e:
+            print(f"[guess] can't load word assets: {type(e).__name__}: {e}")
+
+    def __getitem__(self, key):
+        sem = self.loaded.get(key)
+        if sem is None:
+            path = self.paths[key]
+            with self.lock:
+                if key not in self.loaded:
+                    from .semantic import SemanticIndex
+                    self.loaded[key] = SemanticIndex(path, key.split("-")[0])
+                sem = self.loaded[key]
+        return sem
+
+    def __contains__(self, key):
+        return key in self.paths
+
+    def __iter__(self):
+        return iter(self.paths)
+
+    def __len__(self):
+        return len(self.paths)
 
 
 # difficulty groups (Russian): the room's level -> the group of its secrets; the group -> the round's tier
@@ -194,10 +219,8 @@ class GuessGame(BaseGame):
         self.used = {k: set(v) for k, v in used.items()}
         self.history = store.load(self.ROUNDS, [])
         for r in self.history:                       # rounds played before the list was kept across streams
-            for lang, sem in self.sems.items():
-                if r.get("word") in sem.index:
-                    self.used.setdefault(lang.split("-")[0], set()).add(r["word"])
-                    break
+            if r.get("word"):                        # (rounds saved without a language were English)
+                self.used.setdefault(r.get("lang") or "en", set()).add(r["word"])
         self.boost_ids = set(store.load(self.BOOSTS, []) or [])
         self.bonuses = BonusAccounts(store)          # hints, cakes... on viewers' accounts (Laravel keeps them)
         ever = store.load(self.CREDITS_EVER, None)
