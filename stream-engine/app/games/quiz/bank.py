@@ -8,6 +8,7 @@ copy on disk stays like that. A quiz of the game (regroup): the same fields, top
 
 import json
 import os
+import sys
 import threading
 import time
 import urllib.request
@@ -62,6 +63,18 @@ TYPE_TOPIC = {t: topic for topic, (_, types) in THEMES.items() for t in types.sp
 # a question of an unknown type (a new one of the factory) plays in the topic of its quiz's category
 CATEGORY_TOPIC = {**{t: t for t in TOPICS}, "video-games": "games", "technology": "companies", "food-drink": "food",
                   "general-knowledge": "universities", "language": "languages"}
+
+
+def shared(d):
+    """json object_hook: one copy of every answer. The bank's 56 000 questions hold 836 000 answer strings, only
+    16 000 of them different - without this it takes 110 MB instead of 40 (and twice that while it refreshes)."""
+    if "wrong" in d:
+        d["wrong"] = [sys.intern(w) for w in d["wrong"] or []]
+        if isinstance(d.get("correct"), str):
+            d["correct"] = sys.intern(d["correct"])
+        if isinstance(d.get("type"), str):
+            d["type"] = sys.intern(d["type"])
+    return d
 
 
 def regroup(quizzes):
@@ -131,7 +144,7 @@ class QuizBank:
             if lang not in self.data:
                 try:
                     with open(self._file(lang), encoding="utf-8") as f:
-                        raw = json.load(f)
+                        raw = json.load(f, object_hook=shared)
                     self.data[lang] = regroup(raw)
                     # a copy saved before 2026-11-10 has no question types: it plays by category until the fetch
                     typed = any(x.get("type") for q in raw for x in q.get("questions") or [])
@@ -154,7 +167,7 @@ class QuizBank:
                 req = urllib.request.Request(f"{config.PLATFORM_URL}/internal/guessword/quizzes?lang={lang}&after={after}",
                                              headers={"X-Internal-Secret": config.INTERNAL_SECRET, "Accept": "application/json"})
                 with urllib.request.urlopen(req, timeout=60) as r:
-                    page = json.loads(r.read().decode("utf-8"))
+                    page = json.loads(r.read().decode("utf-8"), object_hook=shared)
                 quizzes += page["quizzes"]
                 after = page.get("next")
             quizzes = [q for q in quizzes if q.get("topic") and q.get("questions")]
