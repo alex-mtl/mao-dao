@@ -8,12 +8,16 @@ when their real @id shows up (a like, a gift, a join) the stand-in is renamed to
 the old -> new pairs, so their data is merged into one viewer, never kept twice. A changed @handle is renamed the
 same way. lookup() finds the current id by any id the viewer ever had (an old handle, a stand-in).
 
-Saved in DATA_DIR/identities.json: {"uids": {uid: {"id", "real"}}, "alias": {id lower: uid}, "renames": [[seq,
-old, new]], "seq": n} - flushed by the hubs' saver (at most once a second)."""
+Kept in SQLite, DATA_DIR/identities.db (in this process, no server): viewer(uid, id = current id, real = from
+TikTok's @id), alias(key = every id a viewer ever had, lower case, -> uid), rename(seq, old, new). Only the renames
+are held in memory, the viewers are read by index - they are many and grow with every LIVE. The hubs' saver commits
+(at most once a second). Before 2026-12-16 all of it was identities.json, read once into a new database and then
+left as it was."""
 
 import json
 import os
-import tempfile
+import sqlite3
+import threading
 
 from . import config
 
@@ -21,22 +25,71 @@ RENAMES_KEPT = 20000
 AMBIGUOUS = "?"                                  # alias of a nickname several viewers have
 
 
+SCHEMA = """
+create table if not exists viewer(uid text primary key, id text not null, real integer not null) without rowid;
+create table if not exists alias(key text primary key, uid text not null) without rowid;
+create table if not exists rename(seq integer primary key, old text not null, new text not null);
+"""
+
+
 class Identities:
     def __init__(self, path=None):
-        self.path = path or os.path.join(config.DATA_DIR, "identities.json")
-        d = {}
-        try:
-            with open(self.path, encoding="utf-8") as f:
-                d = json.load(f) or {}
-        except (OSError, ValueError):
-            pass
-        self.uids = d.get("uids") or {}              # numeric id -> {"id": current id, "real": from TikTok's @id}
-        self.alias = d.get("alias") or {}            # every id a viewer ever had (lower case) -> numeric id
-        self.renames = [tuple(r) for r in d.get("renames") or []]   # (seq, old id, new id)
-        self.seq = int(d.get("seq") or 0)
-        self.dirty = False
-        if not d:
+        """path: the old JSON file; the database is beside it, the same name with .db"""
+        path = path or os.path.join(config.DATA_DIR, "identities.json")
+        self.path = os.path.splitext(path)[0] + ".db"
+        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        self.lock = threading.RLock()                # the platform's calls come from worker threads
+        fresh = not os.path.exists(self.path)
+        if fresh and os.path.exists(path):
+            self._import(path)
+            fresh = False
+        self.db = self._open(self.path)
+        self.renames = [tuple(r) for r in self.db.execute("select seq, old, new from rename order by seq")]
+        self.seq = self.renames[-1][0] if self.renames else 0
+        if fresh:
             self.backfill(os.path.join(os.path.dirname(self.path), "rooms"))
+            self.flush()
+
+    @staticmethod
+    def _open(path):
+        db = sqlite3.connect(path, check_same_thread=False)
+        db.execute("pragma journal_mode=wal")
+        db.execute("pragma synchronous=normal")
+        db.executescript(SCHEMA)
+        db.commit()
+        return db
+
+    def _import(self, path):
+        """once: the JSON registry into a new database, which appears only when it holds everything"""
+        with open(path, encoding="utf-8") as f:      # unreadable: fail loudly, never start over empty
+            d = json.load(f)
+        tmp = self.path + ".new"
+        for leftover in (tmp, tmp + "-wal", tmp + "-shm"):
+            if os.path.exists(leftover):
+                os.remove(leftover)
+        db = self._open(tmp)
+        db.executemany("insert into viewer values(?, ?, ?)",
+                       ((uid, v["id"], int(v["real"])) for uid, v in d.get("uids", {}).items()))
+        db.executemany("insert into alias values(?, ?)", d.get("alias", {}).items())
+        db.executemany("insert into rename values(?, ?, ?)", d.get("renames", []))
+        db.commit()
+        db.execute("pragma journal_mode=delete")     # everything into the one file before it is moved
+        db.close()
+        os.replace(tmp, self.path)
+        print(f"[ids] imported {len(d.get('uids', {}))} viewers, {len(d.get('alias', {}))} ids from JSON")
+
+    def _viewer(self, uid):
+        """(current id, real) of a numeric id, or None"""
+        r = self.db.execute("select id, real from viewer where uid = ?", (uid,)).fetchone()
+        return (r[0], bool(r[1])) if r else None
+
+    def _owner(self, vid):
+        """the numeric id an id (any the viewer ever had) belongs to, or None"""
+        r = self.db.execute("select uid from alias where key = ?", (vid.lower(),)).fetchone()
+        return r[0] if r else None
+
+    def _put(self, uid, vid, real):
+        self.db.execute("insert or replace into viewer values(?, ?, ?)", (uid, vid, int(real)))
 
     REAL_KINDS = {"gift", "balloon", "plane", "snowball", "cake"}   # their viewer came from a like or a gift
 
@@ -73,14 +126,14 @@ class Identities:
                 stand_ins.setdefault(vid.lower(), set()).add(uid)
         renamed = {r[1] for r in self.renames}
         for vid, uid, _real in {(vid, uid, real) for _, uid, vid, real in seen if not real}:
-            now = self.uids[uid]["id"]
+            now = self._viewer(uid)[0]
             # one viewer only ever had this nickname (two Mashas: whose data is it? left as it is)
             if now != vid and vid not in renamed and stand_ins[vid.lower()] == {uid} and \
-                    self.alias.get(vid.lower()) in (None, uid):
+                    self._owner(vid) in (None, uid):
                 renamed.add(vid)
                 self._rename(vid, now)
-        self.dirty = True
-        print(f"[ids] backfill: {len(self.uids)} viewers, {len(self.renames)} renames from {len(seen)} records")
+        count = self.db.execute("select count(*) from viewer").fetchone()[0]
+        print(f"[ids] backfill: {count} viewers, {len(self.renames)} renames from {len(seen)} records")
 
     def resolve(self, v):
         """the viewer's current id into v.id (v.guessed: the event had no @id, v.id is the nickname)"""
@@ -89,78 +142,72 @@ class Identities:
             if v.id:
                 v.id = self.lookup(v.id)
             return v
-        known = self.uids.get(uid)
-        guessed = getattr(v, "guessed", False)
-        if known is None:
-            vid = v.id if not guessed else self._stand_in(v.id, uid)
-            if not guessed:
-                self._evict(vid, uid)
-            self.uids[uid] = {"id": vid, "real": not guessed}
-            self._alias(vid, uid)
-            self.dirty = True
-        elif not guessed and known["id"] != v.id:     # the real @id: first time (a stand-in so far) or a new handle
-            self._rename(known["id"], v.id)
-            self._evict(v.id, uid)
-            self.uids[uid] = {"id": v.id, "real": True}
-            self._alias(v.id, uid)
-        elif not guessed and not known["real"]:
-            known["real"] = True
-            self.dirty = True
-        if guessed:                                      # the nickname finds them too - while nobody else has it
-            owner = self.alias.get(v.id.lower())
-            if owner is None:
+        with self.lock:
+            known = self._viewer(uid)
+            guessed = getattr(v, "guessed", False)
+            if known is None:
+                vid = v.id if not guessed else self._stand_in(v.id, uid)
+                if not guessed:
+                    self._evict(vid, uid)
+                self._put(uid, vid, not guessed)
+                self._alias(vid, uid)
+            elif not guessed and known[0] != v.id:        # the real @id: first time (a stand-in so far) or a new handle
+                self._rename(known[0], v.id)
+                self._evict(v.id, uid)
+                self._put(uid, v.id, True)
                 self._alias(v.id, uid)
-            elif owner not in (uid, AMBIGUOUS) and self.uids.get(owner, {}).get("id", "").lower() != v.id.lower():
-                self.alias[v.id.lower()] = AMBIGUOUS     # two viewers, one nickname: it finds nobody
-                self.dirty = True
-        v.id = self.uids[uid]["id"]
+            elif not guessed and not known[1]:
+                self._put(uid, known[0], True)
+            if guessed:                                   # the nickname finds them too - while nobody else has it
+                owner = self._owner(v.id)
+                if owner is None:
+                    self._alias(v.id, uid)
+                elif owner not in (uid, AMBIGUOUS) \
+                        and (self._viewer(owner) or ("",))[0].lower() != v.id.lower():
+                    self._alias(v.id, AMBIGUOUS)          # two viewers, one nickname: it finds nobody
+            v.id = self._viewer(uid)[0]
         return v
 
     def _evict(self, vid, uid):
         """vid is uid's real @id now: another viewer who had it as a stand-in (their nickname) gets a new one"""
-        other = self.alias.get(vid.lower())
-        o = self.uids.get(other) if other and other != uid else None
-        if o and o["id"].lower() == vid.lower() and not o["real"]:
-            o["id"] = f"{o['id']}~{other[-6:]}"
-            self._alias(o["id"], other)
+        other = self._owner(vid)
+        o = self._viewer(other) if other and other != uid else None
+        if o and o[0].lower() == vid.lower() and not o[1]:
+            new = f"{o[0]}~{other[-6:]}"
+            self._put(other, new, False)
+            self._alias(new, other)
 
     def lookup(self, vid):
         """the current id of a viewer by any id they ever had; unknown ids come back as they are"""
-        uid = self.alias.get(str(vid or "").strip().lstrip("@").lower())
-        known = self.uids.get(uid) if uid else None
-        return known["id"] if known else vid
+        with self.lock:
+            uid = self._owner(str(vid or "").strip().lstrip("@"))
+            known = self._viewer(uid) if uid else None
+        return known[0] if known else vid
 
     def renames_since(self, seq):
         return [r for r in self.renames if r[0] > seq]
 
     def _stand_in(self, nick, uid):
         """the nickname as the id until the real @id comes - unless it is someone else's id (theirs or a stand-in)"""
-        owner = self.alias.get(nick.lower())
+        owner = self._owner(nick)
         return nick if owner in (None, uid) else f"{nick}~{uid[-6:]}"
 
     def _alias(self, vid, uid):
-        if self.alias.get(vid.lower()) != uid:
-            self.alias[vid.lower()] = uid
-            self.dirty = True
+        if self._owner(vid) != uid:
+            self.db.execute("insert or replace into alias values(?, ?)", (vid.lower(), uid))
 
     def _rename(self, old, new):
         self.seq += 1
         self.renames.append((self.seq, old, new))
         del self.renames[:-RENAMES_KEPT]
-        self.dirty = True
+        self.db.execute("insert into rename values(?, ?, ?)", (self.seq, old, new))
+        self.db.execute("delete from rename where seq <= ?", (self.seq - RENAMES_KEPT,))
         print(f"[ids] {old} -> {new}")
 
     def flush(self):
-        if not self.dirty:
-            return
-        self.dirty = False
-        data = {"uids": self.uids, "alias": self.alias, "renames": self.renames, "seq": self.seq}
-        d = os.path.dirname(self.path) or "."
-        os.makedirs(d, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix="identities.", suffix=".tmp", dir=d)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        with self.lock:
+            if self.db.in_transaction:
+                self.db.commit()
 
 
 IDENTITIES = None

@@ -280,7 +280,8 @@ the numeric user id); gifts, likes and joins still carry it. Hint credits, boost
 the setter check are all keyed by the `@id`, so "подсказка", "мои подсказки" and the 3-words boost stopped
 working for anyone whose nickname differs from their `@id`.
 
-`stream-engine/app/identities.py` (one registry for all rooms, `DATA_DIR/identities.json`) maps the numeric id
+`stream-engine/app/identities.py` (one registry for all rooms, SQLite
+`DATA_DIR/identities.db`, read by index so it takes no memory as it grows) maps the numeric id
 (never changes) → the current `@id`, plus every id a viewer ever had (old handles, nickname stand-ins) → the
 numeric id. Every event goes through it in `Hub._seen()`; `lookup()` finds a viewer by any of their ids
 (`add_credits` uses it, so the bot may name an old id; bonuses given on the platform to an old id move to the current one). A viewer seen only in the chat gets
