@@ -108,6 +108,8 @@ rather than by Claude logging in.
   - `MafiaRoom::checkWinner()` lives on the model (matching how
     `RaceRoom::leaderboard()` does), not a separate service — it's a
     single query + two comparisons, not worth extracting.
+- **A game mode with a live host is planned** (owner, 2026-12-17). The
+  autohost-only engine is a temporary state, not the target design.
 - **`MafiaTickService` is now just the thin "find due rooms" loop
   wrapper** — all real phase logic lives in `App\Services\Mafia\MafiaGameEngine`
   (Phase 3), which it calls for every room whose `phase_deadline_at` has
