@@ -14,6 +14,8 @@ import { CheckIcon, ClipboardDocumentIcon, ShareIcon } from '@heroicons/react/24
 
 const BUTTON_BASE =
     'inline-flex items-center justify-center gap-1 rounded-lg px-[var(--seat-name-pad-x)] py-[var(--seat-name-pad-y)] text-[length:var(--info-sub)] font-semibold transition disabled:opacity-60';
+const ICON_BUTTON =
+    'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-warm-300 bg-surface text-ink-700 transition hover:bg-warm-50';
 
 /**
  * The room before the game starts. Seated players see it with the full set
@@ -194,7 +196,6 @@ export default function Lobby({ room, snapshot, myPlayerId, inviteUrl, spectator
     });
 
     const canRelease = !spectator && state.players.length > 1;
-    const aloneAtTable = !spectator && state.players.length <= 1;
 
     return (
         <Layout>
@@ -209,46 +210,38 @@ export default function Lobby({ room, snapshot, myPlayerId, inviteUrl, spectator
                     cameraOffIds={media.cameraOffIds}
                     localCameraOn={media.camEnabled}
                     infoPanel={
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-[var(--info-menu-pad)] overflow-y-auto rounded-lg border border-warm-200 bg-surface p-2 text-center">
-                            <p className="text-[length:var(--info-label)] font-semibold uppercase tracking-wide text-ink-500">
-                                {t('mafia.room_label')}
-                            </p>
-                            <p className="break-words font-heading text-[length:var(--info-heading)] font-bold leading-tight text-primary-700">
-                                {room.name || t('mafia.default_room_name', { name: room.hostName })}
-                            </p>
-
-                            <div className="flex flex-wrap justify-center gap-1">
+                        <div className="flex h-full w-full flex-col overflow-y-auto rounded-lg border border-warm-200 bg-surface p-2 text-center">
+                            {/* Invite actions: icons only, in the panel's corner. */}
+                            <div className="flex shrink-0 justify-end gap-1">
                                 <button
                                     type="button"
                                     onClick={copyLink}
-                                    className={`${BUTTON_BASE} border border-warm-300 bg-surface text-ink-700 hover:bg-warm-50`}
+                                    title={t(copied ? 'mafia.link_copied' : 'mafia.copy_invite_link')}
+                                    aria-label={t(copied ? 'mafia.link_copied' : 'mafia.copy_invite_link')}
+                                    className={ICON_BUTTON}
                                 >
                                     {copied ? (
-                                        <CheckIcon className="h-[1em] w-[1em] text-success-600" aria-hidden="true" />
+                                        <CheckIcon className="h-6 w-6 text-success-600" aria-hidden="true" />
                                     ) : (
-                                        <ClipboardDocumentIcon className="h-[1em] w-[1em]" aria-hidden="true" />
+                                        <ClipboardDocumentIcon className="h-6 w-6" aria-hidden="true" />
                                     )}
-                                    {copied ? t('mafia.link_copied') : t('mafia.copy_invite_link')}
                                 </button>
                                 {typeof navigator !== 'undefined' && !!navigator.share && (
                                     <button
                                         type="button"
                                         onClick={share}
-                                        className={`${BUTTON_BASE} border border-warm-300 bg-surface text-ink-700 hover:bg-warm-50`}
+                                        title={t('mafia.share')}
+                                        aria-label={t('mafia.share')}
+                                        className={ICON_BUTTON}
                                     >
-                                        <ShareIcon className="h-[1em] w-[1em]" aria-hidden="true" />
-                                        {t('mafia.share')}
+                                        <ShareIcon className="h-6 w-6" aria-hidden="true" />
                                     </button>
                                 )}
                             </div>
 
-                            <p className="text-[length:var(--info-label)] text-ink-500">
-                                {t('mafia.seats_heading', { count: state.players.length, max: room.seats })}
-                            </p>
-                            <p className="hidden text-[length:var(--info-label)] text-ink-400 [@media(min-height:760px)]:block">
-                                {spectator
-                                    ? t(canTakeSeat ? 'mafia.spectator_lobby_hint' : 'mafia.spectator_guest_hint')
-                                    : t('mafia.pick_a_seat_hint')}
+                            <div className="flex flex-1 flex-col items-center justify-center gap-[var(--info-menu-pad)]">
+                            <p className="break-words font-heading text-[length:var(--info-heading)] font-bold leading-tight text-primary-700">
+                                {room.name || t('mafia.default_room_name', { name: room.hostName })}
                             </p>
 
                             {media.error && (
@@ -295,12 +288,8 @@ export default function Lobby({ room, snapshot, myPlayerId, inviteUrl, spectator
                                     </button>
                                 </div>
                             )}
-
-                            {aloneAtTable && (
-                                <p className="text-[length:var(--info-label)] text-ink-400">{t('mafia.release_seat_alone_hint')}</p>
-                            )}
-
                             <SpectatorsStrip spectators={state.spectators} />
+                            </div>
                         </div>
                     }
                 />

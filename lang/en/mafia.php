@@ -35,7 +35,6 @@ return [
 
     'lobby_title' => 'Mafia Lobby',
     'lobby_heading' => 'Mafia Lobby',
-    'seats_heading' => 'Seats (:count / :max)',
     'empty_seat' => 'Empty seat',
     'game_host_badge' => 'Host',
     'ready_badge' => 'Ready',
@@ -100,14 +99,11 @@ return [
     'release_seat_hint' => 'Give up your seat and keep watching',
     'release_seat_alone_hint' => "You are the only player, so there is nobody to take over the seat. Wait for someone to join, or leave the room.",
     'log_in_to_play' => 'Log in to play',
-    'spectator_lobby_hint' => 'You are watching. Tap a free seat to sit down.',
-    'spectator_guest_hint' => 'You are watching. Log in to take a seat.',
     'watch_instead' => 'Just watch instead',
     'seat_taken' => 'That seat was just taken.',
     'spectator_limit_reached' => 'This room already has the maximum number of spectators.',
     'shout_out_button' => 'Take a foul: your mic opens for a few seconds and you get a warning',
     'warnings_label' => ':count warning(s)',
-    'pick_a_seat_hint' => 'Tap a free seat to sit there. The game starts automatically once everyone is ready.',
     'seat_action_label' => 'Tap to :action seat :slot',
 
     'day_label' => 'Day :day',

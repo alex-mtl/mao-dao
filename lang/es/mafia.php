@@ -35,7 +35,6 @@ return [
 
     'lobby_title' => 'Sala de espera de Mafia',
     'lobby_heading' => 'Sala de espera de Mafia',
-    'seats_heading' => 'Asientos (:count / :max)',
     'empty_seat' => 'Asiento vacío',
     'game_host_badge' => 'Anfitrión',
     'ready_badge' => 'Listo',
@@ -98,14 +97,11 @@ return [
     'release_seat_hint' => 'Ceder tu asiento y seguir mirando',
     'release_seat_alone_hint' => "Eres el único jugador, así que nadie puede tomar tu asiento. Espera a alguien o sal de la sala.",
     'log_in_to_play' => 'Inicia sesión para jugar',
-    'spectator_lobby_hint' => 'Estás mirando. Toca un asiento libre para sentarte.',
-    'spectator_guest_hint' => 'Estás mirando. Inicia sesión para ocupar un asiento.',
     'watch_instead' => 'Solo mirar',
     'seat_taken' => 'Ese asiento acaba de ser ocupado.',
     'spectator_limit_reached' => 'Esta sala ya tiene el máximo de espectadores.',
     'shout_out_button' => 'Tomar una falta: tu micrófono se abre unos segundos y recibes una advertencia',
     'warnings_label' => ':count advertencia(s)',
-    'pick_a_seat_hint' => 'Toca un asiento libre para sentarte. La partida empieza automáticamente cuando todos estén listos.',
     'seat_action_label' => 'Toca para :action el asiento :slot',
 
     'day_label' => 'Día :day',

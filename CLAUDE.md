@@ -113,6 +113,13 @@ note turns out to apply to all games, move it here.
   `SpectatorLayout` for signed-out viewers); the header shows the section's
   name (`SectionBrand`) — "Quiz Platform" under `/quiz`, "Mafia" under
   `/mafia`.
+- **Every view and design element is "game-like" (owner's rule, 2026-12-17).** Whatever
+  is clickable must be comfortable to just tap (a large target, at least ~44px), and there
+  is as little text as possible. No captions, section labels, counters or "how to" hints
+  for what the picture already shows (free seats show the seat count and invite a tap).
+  Obvious actions are icon buttons (`title` + `aria-label`, no visible text), secondary
+  ones sit in a corner of their panel. When in doubt, leave the text out: users understand
+  a lot without it. Errors that block the player are still shown.
 - **Game boards size from `vw`** (CSS variables on the grid), not fixed pixels.
 - **Game screens use the whole screen on a phone (owner's rule, 2026-12-09).** The page a
   person plays on fills the viewport under the thin header (`h-[calc(100dvh-3.5rem)]`, `dvh`
