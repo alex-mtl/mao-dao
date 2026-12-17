@@ -115,7 +115,6 @@ return [
 
     'nominate_seat_hint' => 'Toca un asiento arriba para acusar a ese jugador.',
 
-    'vote_seat_hint' => 'Toca un asiento destacado arriba para votar.',
 
     'lock_vote_candidates_heading' => '¿Eliminar a todos estos: :names?',
     'lock_vote_button' => 'Eliminar a TODOS',

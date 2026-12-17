@@ -44,7 +44,7 @@ test('nominating broadcasts MafiaActionRecorded', function () {
 test('voting broadcasts MafiaActionRecorded', function () {
     Event::fake([MafiaActionRecorded::class]);
     $room = actionRoomWithPlayers([1 => 'citizen', 2 => 'sheriff'], stage: 'voting');
-    $room->update(['state' => ['voting_candidates' => [$room->players()->where('slot', 2)->first()->id], 'voting_queue' => []]]);
+    $room->update(['state' => ['voting_candidates' => [$room->players()->where('slot', 2)->first()->id], 'voting_queue' => [$room->players()->where('slot', 2)->first()->id], 'stage_started_at' => now()->subSecond()->toIso8601String()]]);
     $players = $room->players()->orderBy('slot')->get()->keyBy('slot');
 
     $this->actingAs($players[1]->user)->post("/mafia/{$room->room_code}/vote", ['candidate_player_id' => $players[2]->id]);

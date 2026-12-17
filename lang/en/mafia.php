@@ -120,7 +120,6 @@ return [
     // heading/button — these hints replace that former heading text.
     'nominate_seat_hint' => 'Tap a seat above to accuse that player.',
 
-    'vote_seat_hint' => 'Tap a highlighted seat above to cast your vote.',
 
     'lock_vote_candidates_heading' => 'Eliminate all of: :names?',
     'lock_vote_button' => 'Eliminate ALL',

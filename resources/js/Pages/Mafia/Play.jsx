@@ -94,6 +94,19 @@ export default function Play({ code, snapshot, spectator = false }) {
     // Check results: seat badge (already drawn on the seat) + spoken + toast.
     useCheckVoice(state.donCheckHistory, state.sheriffCheckHistory, pushToast);
 
+    // The foul sound (ttl10's warn.mp3, same volume): anyone's warning
+    // going up is heard by the whole table.
+    const foulCount = state.seats.reduce((sum, s) => sum + (s.warnings ?? 0), 0);
+    const foulCountRef = useRef(foulCount);
+    useEffect(() => {
+        if (foulCount > foulCountRef.current) {
+            const audio = new Audio('/sfx/mafia/warn.mp3');
+            audio.volume = 0.05;
+            audio.play().catch(() => {});
+        }
+        foulCountRef.current = foulCount;
+    }, [foulCount]);
+
     // "You were eliminated" — once, at the moment it happens.
     const wasAliveRef = useRef(state.you.isAlive);
     useEffect(() => {
@@ -208,8 +221,8 @@ export default function Play({ code, snapshot, spectator = false }) {
                 onClick: () => act('mafia.nominate', { target_player_id: seat.id }),
                 isCurrentPick: seat.id === state.you.currentNomineeId,
             };
-        } else if (state.canVote && state.votingCandidates.some((c) => c.id === seat.id)) {
-            action = { type: 'vote', onClick: () => act('mafia.vote', { candidate_player_id: seat.id }) };
+        } else if (state.canVote && seat.slot === state.votingCandidateSlot) {
+            action = { type: 'vote', onClick: () => act('mafia.vote', { candidate_player_id: seat.id }), disabled: state.hasActedThisStage };
         } else if (state.canShoot && isEligibleTarget) {
             action = { type: 'shoot', onClick: () => act('mafia.shoot', { target_player_id: seat.id }), disabled: state.hasActedThisStage };
         } else if (state.canDonCheck && isEligibleTarget) {
@@ -293,6 +306,7 @@ export default function Play({ code, snapshot, spectator = false }) {
     const seatsWithOverlays = seatsWithRoles.map((seat) => ({
         ...seat,
         action: seatAction(seat),
+        onTheBlock: seat.slot === state.votingCandidateSlot,
         canSignal: state.you.isAlive && seat.status === 'alive' && !seat.isYou,
         onSignalClick: () => setSignalTarget({ id: seat.id, name: withLabel(seat).name }),
         pulse: seat.isYou ? (justSentSignal ? 'sent' : (state.receivedSignals.length > 0 ? 'received' : null)) : null,
@@ -525,8 +539,10 @@ export default function Play({ code, snapshot, spectator = false }) {
                                         <p className="text-[length:var(--info-label)] text-ink-500">{t('mafia.nominate_seat_hint')}</p>
                                     )}
 
-                                    {state.canVote && (
-                                        <p className="text-[length:var(--info-label)] text-ink-500">{t('mafia.vote_seat_hint')}</p>
+                                    {state.votingCandidateSlot && (
+                                        <span className="flex h-[var(--info-nominee-badge)] w-[var(--info-nominee-badge)] shrink-0 items-center justify-center rounded-full bg-warning-500 text-[length:var(--seat-badge-text)] font-bold leading-none text-white">
+                                            {state.votingCandidateSlot}
+                                        </span>
                                     )}
 
                                     {state.canLockVote && (

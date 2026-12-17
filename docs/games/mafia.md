@@ -210,11 +210,11 @@ rather than by Claude logging in.
   collapses back to slot 1 every day rather than continuing a true
   rotation; this port uses real modulo arithmetic instead, a cleaner
   design for the (rare, only reachable in a very long game) case.
-  Remaining known simplification vs. ttl10: a vote/lock-vote/shoot/check
-  accepts whichever candidate a player picks at any point during the
-  round rather than only the one currently "up" in ttl10's live
-  per-candidate window (the final tally still applies the last-candidate
-  default to anyone who never explicitly acted).
+  Voting follows ttl10 (fixed 2026-12-17): candidates come up one at a time
+  (`state.voting_queue[0]`, 3s each), only that one can be voted for, a vote is
+  final, and whoever has not voted counts for the last one. One shot per night.
+  Not ported yet: ttl10 shows the whole table who voted for whom as the
+  votes come in.
 - **All timers live in `config/mafia.php`'s `timers_ms`, in milliseconds**
   — not seconds like `config/race.php` — because the shooting window is a
   genuine sub-second value (3.5s) that doesn't fit an integer-seconds
@@ -330,8 +330,8 @@ rather than by Claude logging in.
 > sets status `disqualified`, which counts as an elimination for the win check
 > (`MafiaGameEngine::concludeIfWon()`) and is skipped in the speaking order.
 > Deliberate difference: ttl10 issues the warning ~0.5s after the 5s window
-> ends, we issue it when the shout starts. No warning sound yet (ttl10 plays
-> `warn.mp3`). Deploying this needs `php artisan migrate` (new column) and a
+> ends, we issue it when the shout starts. The foul sound is ttl10's
+> `warn.mp3`. Deploying this needs `php artisan migrate` (new column) and a
 > `pm2 restart quiz-mafia-tick` (the engine changed).
 
 > **Spectators (added 2026-10-08).** Anyone — including **guests without an

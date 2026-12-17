@@ -17,6 +17,7 @@ use App\Services\Mafia\MediaSfuNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -761,12 +762,14 @@ class MafiaController extends Controller
 
         abort_unless($player, 403);
 
+        // As in ttl10: the candidates come up one at a time, only the one
+        // on the block can be voted for, and a vote is final for the round.
         if ($player->isAlive() && $room->stage === 'voting') {
             $validated = $request->validate(['candidate_player_id' => ['required', 'integer']]);
-            $candidates = $room->dayState()['voting_candidates'] ?? [];
+            $current = $room->dayState()['voting_queue'][0] ?? null;
 
-            if (in_array((int) $validated['candidate_player_id'], $candidates, true)) {
-                $this->recordAction($room, $player, 'day', 'vote', (int) $validated['candidate_player_id']);
+            if ((int) $validated['candidate_player_id'] === $current && ! $this->hasVoted($room, $player)) {
+                $this->recordAction($room, $player, 'day', 'vote', $current);
             }
         }
 
@@ -803,7 +806,7 @@ class MafiaController extends Controller
 
         abort_unless($player, 403);
 
-        if ($player->isAlive() && $room->status === 'shooting' && in_array($player->role, ['mafia', 'don'], true)) {
+        if ($player->isAlive() && $room->status === 'shooting' && in_array($player->role, ['mafia', 'don'], true) && ! $this->hasShot($room, $player)) {
             $validated = $request->validate(['target_player_id' => ['nullable', 'integer']]);
             $target = ! empty($validated['target_player_id'])
                 ? $room->players()->whereKey($validated['target_player_id'])->where('status', 'alive')->first()
@@ -1072,6 +1075,23 @@ class MafiaController extends Controller
         ])->values()->all();
     }
 
+    private function hasVoted(MafiaRoom $room, MafiaPlayer $player): bool
+    {
+        $since = $room->dayState()['stage_started_at'] ?? null;
+
+        return $since && MafiaAction::where('mafia_room_id', $room->id)
+            ->where('actor_player_id', $player->id)->where('action_type', 'vote')
+            ->where('created_at', '>=', Carbon::parse($since))->exists();
+    }
+
+    /** One shot per night, abstaining included. */
+    private function hasShot(MafiaRoom $room, MafiaPlayer $player): bool
+    {
+        return MafiaAction::where('mafia_room_id', $room->id)
+            ->where('actor_player_id', $player->id)->where('action_type', 'shoot')
+            ->where('day', $room->current_day)->exists();
+    }
+
     private function recordAction(MafiaRoom $room, MafiaPlayer $player, string $phase, string $actionType, ?int $targetPlayerId = null, ?array $value = null): void
     {
         MafiaAction::create([
@@ -1189,15 +1209,11 @@ class MafiaController extends Controller
         };
 
         $hasActedThisStage = match (true) {
-            $room->stage === 'voting' && $stageStartedAt => MafiaAction::where('mafia_room_id', $room->id)
-                ->where('actor_player_id', $player->id)->where('action_type', 'vote')
-                ->where('created_at', '>=', $stageStartedAt)->exists(),
+            $room->stage === 'voting' => $this->hasVoted($room, $player),
             $room->stage === 'lock_vote' && $stageStartedAt => MafiaAction::where('mafia_room_id', $room->id)
                 ->where('actor_player_id', $player->id)->where('action_type', 'lock_vote')
                 ->where('created_at', '>=', $stageStartedAt)->exists(),
-            $room->status === 'shooting' => MafiaAction::where('mafia_room_id', $room->id)
-                ->where('actor_player_id', $player->id)->where('action_type', 'shoot')
-                ->where('day', $room->current_day)->exists(),
+            $room->status === 'shooting' => $this->hasShot($room, $player),
             $room->status === 'don_check' => MafiaAction::where('mafia_room_id', $room->id)
                 ->where('actor_player_id', $player->id)->where('action_type', 'don_check')
                 ->where('day', $room->current_day)->exists(),
@@ -1283,6 +1299,10 @@ class MafiaController extends Controller
             'votingCandidates' => collect($state['voting_candidates'] ?? [])
                 ->map(fn ($id) => $this->playerBrief($players, $id))->filter()->values()->all(),
             'canVote' => $player->isAlive() && $room->stage === 'voting',
+            // Whose turn it is to be voted on (public).
+            'votingCandidateSlot' => $room->stage === 'voting'
+                ? $players->firstWhere('id', $state['voting_queue'][0] ?? null)?->slot
+                : null,
             'lockVoteCandidates' => collect($state['lock_vote_candidates'] ?? [])
                 ->map(fn ($id) => $this->playerBrief($players, $id))->filter()->values()->all(),
             'canLockVote' => $player->isAlive() && $room->stage === 'lock_vote',

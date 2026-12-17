@@ -97,13 +97,42 @@ test('nominating outside the speaking stage is silently ignored', function () {
 test('a player can only vote for a candidate that is actually in this round', function () {
     $room = mafiaRoomWithLivePlayers([1 => 'citizen', 2 => 'sheriff', 3 => 'mafia'], stage: 'voting');
     $players = $room->players()->orderBy('slot')->get()->keyBy('slot');
-    $room->update(['state' => ['voting_candidates' => [$players[2]->id], 'voting_queue' => []]]);
+    $room->update(['state' => ['voting_candidates' => [$players[2]->id], 'voting_queue' => [$players[2]->id], 'stage_started_at' => now()->subSecond()->toIso8601String()]]);
 
     $this->actingAs($players[1]->user)->post("/mafia/{$room->room_code}/vote", ['candidate_player_id' => $players[3]->id]);
     expect(MafiaAction::where('action_type', 'vote')->count())->toBe(0);
 
     $this->actingAs($players[1]->user)->post("/mafia/{$room->room_code}/vote", ['candidate_player_id' => $players[2]->id]);
     expect(MafiaAction::where('action_type', 'vote')->where('target_player_id', $players[2]->id)->exists())->toBeTrue();
+});
+
+test('only the candidate on the block can be voted for, once per round', function () {
+    $room = mafiaRoomWithLivePlayers([1 => 'citizen', 2 => 'sheriff', 3 => 'mafia'], stage: 'voting');
+    $players = $room->players()->orderBy('slot')->get()->keyBy('slot');
+    $state = ['voting_candidates' => [$players[2]->id, $players[3]->id], 'stage_started_at' => now()->subSecond()->toIso8601String()];
+    $room->update(['state' => $state + ['voting_queue' => [$players[2]->id, $players[3]->id]]]);
+    $vote = fn (int $slot) => $this->actingAs($players[1]->user)
+        ->post("/mafia/{$room->room_code}/vote", ['candidate_player_id' => $players[$slot]->id]);
+
+    $vote(3); // not their turn yet
+    expect(MafiaAction::where('action_type', 'vote')->count())->toBe(0);
+
+    $vote(2);
+    $room->update(['state' => $state + ['voting_queue' => [$players[3]->id]]]);
+    $vote(3); // already voted this round
+
+    expect(MafiaAction::where('action_type', 'vote')->pluck('target_player_id')->all())->toBe([$players[2]->id]);
+});
+
+test('a mafia player shoots once per night', function () {
+    $room = mafiaRoomWithLivePlayers([1 => 'citizen', 2 => 'sheriff', 3 => 'mafia'], status: 'shooting');
+    $players = $room->players()->orderBy('slot')->get()->keyBy('slot');
+
+    foreach ([1, 2] as $slot) {
+        $this->actingAs($players[3]->user)->post("/mafia/{$room->room_code}/shoot", ['target_player_id' => $players[$slot]->id]);
+    }
+
+    expect(MafiaAction::where('action_type', 'shoot')->pluck('target_player_id')->all())->toBe([$players[1]->id]);
 });
 
 test('only a living mafia-team player can shoot', function () {

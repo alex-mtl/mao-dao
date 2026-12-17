@@ -220,7 +220,7 @@ export default function VideoSeat({ seat, isSpeaking = false, stream = null, vid
                 hasSelfControls ? 'outline-none' : ''
             } ${
                 'border-warm-200'
-            } ${isSpeaking ? 'ring-2 ring-primary-500' : ''} ${seat.isYou ? 'ring-2 ring-accent-500' : ''} ${seat.isShouting ? '!ring-2 !ring-danger-500 shadow-[0_0_1vw_red]' : ''} ${className}`}
+            } ${isSpeaking ? 'ring-2 ring-primary-500' : ''} ${seat.isYou ? 'ring-2 ring-accent-500' : ''} ${seat.isShouting ? '!ring-2 !ring-danger-500 shadow-[0_0_1vw_red]' : ''} ${seat.onTheBlock ? '!ring-4 !ring-warning-500' : ''} ${className}`}
         >
             <VideoTile
                 stream={stream}

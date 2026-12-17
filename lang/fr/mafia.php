@@ -115,7 +115,6 @@ return [
 
     'nominate_seat_hint' => 'Touchez une place ci-dessus pour accuser ce joueur.',
 
-    'vote_seat_hint' => 'Touchez une place mise en évidence ci-dessus pour voter.',
 
     'lock_vote_candidates_heading' => 'Éliminer tous ceux-ci : :names ?',
     'lock_vote_button' => 'Tout éliminer',

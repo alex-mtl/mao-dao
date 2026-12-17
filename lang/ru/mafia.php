@@ -115,7 +115,6 @@ return [
 
     'nominate_seat_hint' => 'Нажмите на место выше, чтобы обвинить этого игрока.',
 
-    'vote_seat_hint' => 'Нажмите на выделенное место выше, чтобы проголосовать.',
 
     'lock_vote_candidates_heading' => 'Устранить всех: :names?',
     'lock_vote_button' => 'Устранить ВСЕХ',
