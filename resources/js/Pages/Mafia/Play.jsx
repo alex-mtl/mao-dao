@@ -307,6 +307,8 @@ export default function Play({ code, snapshot, spectator = false }) {
         ...seat,
         action: seatAction(seat),
         onTheBlock: seat.slot === state.votingCandidateSlot,
+        handUp: state.handsUp.includes(seat.slot),
+        voteCount: state.voteCounts[seat.slot] ?? null,
         canSignal: state.you.isAlive && seat.status === 'alive' && !seat.isYou,
         onSignalClick: () => setSignalTarget({ id: seat.id, name: withLabel(seat).name }),
         pulse: seat.isYou ? (justSentSignal ? 'sent' : (state.receivedSignals.length > 0 ? 'received' : null)) : null,

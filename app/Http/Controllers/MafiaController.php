@@ -1075,6 +1075,48 @@ class MafiaController extends Controller
         ])->values()->all();
     }
 
+    /**
+     * Voting is open to the whole table, as in ttl10: whose hand is up for
+     * the candidate on the block (or for the "eliminate all" motion), and
+     * how many votes each candidate already heard got.
+     *
+     * @return array{0: list<int>, 1: array<int, int>} seat slots with a hand up, votes by candidate seat
+     */
+    private function publicVotes(MafiaRoom $room, Collection $players): array
+    {
+        $state = $room->dayState();
+        $slotOf = $players->pluck('slot', 'id');
+        $since = $state['stage_started_at'] ?? null;
+        $actions = fn (string $type) => ! $since ? collect() : MafiaAction::where('mafia_room_id', $room->id)
+            ->where('action_type', $type)->where('created_at', '>=', Carbon::parse($since))->get();
+
+        if ($room->stage === 'lock_vote') {
+            return [$actions('lock_vote')->map(fn (MafiaAction $a) => $slotOf[$a->actor_player_id])->unique()->values()->all(), []];
+        }
+
+        if ($room->stage === 'voting') {
+            $candidates = $state['voting_candidates'] ?? [];
+            $queue = $state['voting_queue'] ?? [];
+            $votes = $actions('vote');
+            $current = $queue[0] ?? null;
+            $heard = array_slice($candidates, 0, count($candidates) - count($queue));
+            $counts = collect($heard)->mapWithKeys(fn ($id) => [$slotOf[$id] => $votes->where('target_player_id', $id)->count()])->all();
+            $hands = $votes->where('target_player_id', $current)->pluck('actor_player_id');
+
+            if ($current && count($candidates) > 1 && count($queue) === 1) {
+                $hands = $players->where('status', 'alive')->pluck('id')
+                    ->diff($votes->where('target_player_id', '!=', $current)->pluck('actor_player_id'));
+                $counts[$slotOf[$current]] = $hands->count();
+            }
+
+            return [$hands->map(fn ($id) => $slotOf[$id])->unique()->values()->all(), $counts];
+        }
+
+        $results = in_array($room->stage, ['defense_speech', 'last_speech'], true) ? ($state['vote_results'] ?? []) : [];
+
+        return [[], collect($results)->mapWithKeys(fn ($count, $id) => [$slotOf[$id] => $count])->all()];
+    }
+
     private function hasVoted(MafiaRoom $room, MafiaPlayer $player): bool
     {
         $since = $room->dayState()['stage_started_at'] ?? null;
@@ -1223,7 +1265,11 @@ class MafiaController extends Controller
             default => false,
         };
 
+        [$handsUp, $voteCounts] = $this->publicVotes($room, $players);
+
         return [
+            'handsUp' => $handsUp,
+            'voteCounts' => $voteCounts,
             'status' => $room->status,
             'stage' => $room->stage,
             'day' => $room->current_day,
@@ -1298,7 +1344,10 @@ class MafiaController extends Controller
             'canNominate' => $player->isAlive() && $room->stage === 'speaking' && $currentSpeakerSlot === $player->slot,
             'votingCandidates' => collect($state['voting_candidates'] ?? [])
                 ->map(fn ($id) => $this->playerBrief($players, $id))->filter()->values()->all(),
-            'canVote' => $player->isAlive() && $room->stage === 'voting',
+            // The last of several candidates gets the remaining votes
+            // automatically, so there is nothing left to press.
+            'canVote' => $player->isAlive() && $room->stage === 'voting'
+                && ! (count($state['voting_candidates'] ?? []) > 1 && count($state['voting_queue'] ?? []) === 1),
             // Whose turn it is to be voted on (public).
             'votingCandidateSlot' => $room->stage === 'voting'
                 ? $players->firstWhere('id', $state['voting_queue'][0] ?? null)?->slot

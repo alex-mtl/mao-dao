@@ -124,6 +124,23 @@ test('only the candidate on the block can be voted for, once per round', functio
     expect(MafiaAction::where('action_type', 'vote')->pluck('target_player_id')->all())->toBe([$players[2]->id]);
 });
 
+test('the whole table sees hands up and the score, and the last candidate takes the rest', function () {
+    $room = mafiaRoomWithLivePlayers([1 => 'citizen', 2 => 'sheriff', 3 => 'mafia'], stage: 'voting');
+    $players = $room->players()->orderBy('slot')->get()->keyBy('slot');
+    $state = ['voting_candidates' => [$players[2]->id, $players[3]->id], 'stage_started_at' => now()->subSecond()->toIso8601String()];
+    $room->update(['state' => $state + ['voting_queue' => [$players[2]->id, $players[3]->id]]]);
+    $this->actingAs($players[1]->user)->post("/mafia/{$room->room_code}/vote", ['candidate_player_id' => $players[2]->id]);
+
+    $seen = fn () => $this->actingAs($players[3]->user)->getJson("/mafia/{$room->room_code}/state")->json();
+    expect($seen()['handsUp'])->toBe([1]);
+
+    $room->update(['state' => $state + ['voting_queue' => [$players[3]->id]]]);
+    $last = $seen();
+    expect($last['handsUp'])->toBe([2, 3])
+        ->and($last['voteCounts'])->toBe([2 => 1, 3 => 2])
+        ->and($last['canVote'])->toBeFalse();
+});
+
 test('a mafia player shoots once per night', function () {
     $room = mafiaRoomWithLivePlayers([1 => 'citizen', 2 => 'sheriff', 3 => 'mafia'], status: 'shooting');
     $players = $room->players()->orderBy('slot')->get()->keyBy('slot');

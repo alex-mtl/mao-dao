@@ -330,6 +330,7 @@ class MafiaGameEngine
             'state' => array_merge($room->dayState(), [
                 'voting_candidates' => $candidatePlayerIds,
                 'voting_queue' => $candidatePlayerIds,
+                'vote_results' => [],
                 'stage_started_at' => now()->toIso8601String(),
             ]),
         ]);
@@ -367,6 +368,9 @@ class MafiaGameEngine
 
         $result = $this->voteTally->tally($candidates, $votes, $livingVoterIds);
         $winners = $result['winners'];
+        // Kept so the table still sees the score after the last candidate.
+        $state['vote_results'] = $result['counts'];
+        $room->update(['state' => $state]);
 
         if (count($winners) === 1) {
             $room->update(['state' => array_merge($state, ['pending_eliminations' => [$winners[0]]])]);

@@ -377,6 +377,25 @@ export default function VideoSeat({ seat, isSpeaking = false, stream = null, vid
                 </span>
             )}
 
+            {/* Public voting: a raised hand on whoever is voting now, and the
+                score on a candidate once heard. */}
+            {(seat.handUp || seat.voteCount != null) && (
+                <div className="pointer-events-none absolute left-1/2 top-1 flex -translate-x-1/2 items-center gap-1">
+                    {seat.voteCount != null && (
+                        <span className="flex aspect-square min-w-[2em] items-center justify-center rounded-full bg-warning-500 text-[length:var(--seat-status-text)] font-bold leading-none text-white">
+                            {seat.voteCount}
+                        </span>
+                    )}
+                    {seat.handUp && (
+                        <MaterialIcon
+                            name="back_hand"
+                            className="text-[length:var(--seat-icon)] text-warning-400 drop-shadow-lg"
+                            style={{ fontVariationSettings: "'FILL' 1, 'wght' 700" }}
+                        />
+                    )}
+                </div>
+            )}
+
             <SeatNameTag name={seat.name ?? t('mafia.empty_seat')} avatarUrl={seat.name ? seat.avatarUrl : null} />
 
             {/* Signal trigger + other-player volume slider (per-OTHER-seat)

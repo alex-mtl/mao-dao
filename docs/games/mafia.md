@@ -213,8 +213,8 @@ rather than by Claude logging in.
   Voting follows ttl10 (fixed 2026-12-17): candidates come up one at a time
   (`state.voting_queue[0]`, 3s each), only that one can be voted for, a vote is
   final, and whoever has not voted counts for the last one. One shot per night.
-  Not ported yet: ttl10 shows the whole table who voted for whom as the
-  votes come in.
+  Voting is public (`handsUp` / `voteCounts` in the snapshot): a raised hand
+  on the voter's seat, the score on each candidate already heard.
 - **All timers live in `config/mafia.php`'s `timers_ms`, in milliseconds**
   — not seconds like `config/race.php` — because the shooting window is a
   genuine sub-second value (3.5s) that doesn't fit an integer-seconds
