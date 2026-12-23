@@ -14,6 +14,11 @@ def msg(text, uid=7):
     return {"message": {"chat": {"id": uid}, "from": {"id": uid, "username": "vasya", "first_name": "Вася"}, "text": text}}
 
 
+def journal(prefix):
+    """the items under a journal prefix, oldest first"""
+    return [v for k, v in sorted(store.table().items.items()) if k.startswith(prefix + "#")]
+
+
 class BotTest(unittest.TestCase):
     def setUp(self):
         store.use(store.MemoryTable())
@@ -180,7 +185,7 @@ class BotTest(unittest.TestCase):
         self.assertIn("не найдено", tg.sent[-1][1])
         self.assertEqual((tg.temp[-1][0], tg.temp[-1][2]), (5, 30))    # the host: gone after 30 s
         month = __import__("time").strftime("%Y-%m", __import__("time").gmtime())
-        missing = store.get(f"MISSING#mao#{month}")["words"]
+        missing = journal(f"MISSING#mao#{month}")
         self.assertEqual((missing[-1]["word"], missing[-1]["tt"]), ("Огурцы", "vorobey"))
         call("/tg", msg("огурец"))                                     # the question is still open
         wid = self.poll()["words"][0]["id"]
@@ -236,10 +241,21 @@ class BotTest(unittest.TestCase):
         self.assertIn("загадано прямо сейчас", tg.sent[-1][1])
         call("/tg", msg("/queue", uid=5))
         self.assertIn("пуста", tg.temp[-1][1])
-        log = store.get("EVLOG#mao#" + __import__("time").strftime("%Y-%m-%d", __import__("time").gmtime()))
-        self.assertEqual([x["type"] for x in log["events"]],
+        log = journal("EVLOG#mao#" + __import__("time").strftime("%Y-%m-%d", __import__("time").gmtime()))
+        self.assertEqual([x["type"] for x in log],
                          ["link", "host", "ask_self", "word_sent", "word_checked", "word_offered", "word_accepted", "word_queued",
                           "ask_self", "word_played"])
+
+    def test_a_repeated_answer_writes_nothing(self):
+        self.host_and_viewer()
+        call("/tg", msg("/zagadka"))
+        call("/tg", msg("огурец"))
+        wid = self.poll()["words"][0]["id"]
+        result = {"results": [{"id": wid, "stage": "check", "ok": True, "word": "огурец"}]}
+        self.poll(result)
+        before, sent = sorted(store.table().items), len(tg.sent)
+        self.poll(result)                                             # the game never got our reply: again
+        self.assertEqual((sorted(store.table().items), len(tg.sent)), (before, sent))
 
     def test_queue_follows_the_game(self):
         self.host_and_viewer()

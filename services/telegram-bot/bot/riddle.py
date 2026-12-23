@@ -653,10 +653,11 @@ MISSING_MSG_SEC = 30                 # the host's "not in the dictionary" note d
 
 def save_missing(gid, it):
     """words players offered that the game's dictionary doesn't know: kept per game and month for the
-    superadmin (MISSING#<game>#<YYYY-MM>, list "words") - to extend the dictionaries later"""
+    superadmin (MISSING#<game>#<YYYY-MM>#..., one item a word, like the journal) - to extend the dictionaries
+    later"""
     month = time.strftime("%Y-%m", time.gmtime())
-    store.append(f"MISSING#{gid}#{month}", "words",
-                 {"word": it["word"], "tt": it["tt"], "name": it.get("name", ""), "t": time.time()})
+    events.add(f"MISSING#{gid}#{month}",
+               {"word": it["word"], "tt": it["tt"], "name": it.get("name", ""), "t": int(time.time())})
 
 
 def game_poll(game, body):
@@ -669,6 +670,9 @@ def game_poll(game, body):
     for r in body.get("results") or []:                   # each change only from the state the answer is about:
         it = items.get(r.get("id"))                       # a word the host decided on meanwhile stays decided
         if not it:
+            continue
+        # the same answer again (our reply to the last poll was lost): done already, not a race to write about
+        if it["state"] not in (("queuing", "approved") if r.get("stage") == "queue" else ("new", "sent")):
             continue
         w = e((r.get("word") or it["word"]).upper())
         if r.get("stage") == "queue":
