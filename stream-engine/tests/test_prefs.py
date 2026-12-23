@@ -31,6 +31,26 @@ class GiftRulesTest(unittest.TestCase):
         self.assertNotIn("bomber", r.values())
 
 
+class GiftAliasTest(unittest.TestCase):
+    """TikTok's "Snowflake" (gift list) and "Snoflake" (LIVE events) are one gift"""
+
+    def test_either_spelling_of_the_binding_works(self):
+        for bound in ("gift:Snowflake", "gift:Snoflake"):
+            r = GiftRules({"hint": bound})
+            self.assertEqual(r.values()["hint"], "gift:Snoflake")
+            self.assertEqual(r.actions_for("Snoflake", 1), {"hint"})
+            self.assertEqual(r.actions_for("Snowflake", 1), {"hint"})
+
+    def test_the_catalog_keeps_one_entry(self):
+        path = tempfile.mkdtemp() + "/gifts_seen.json"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"Snoflake": {"coins": 1, "image": "a", "seen": 143}, '
+                    '"Snowflake": {"coins": 1, "image": "b", "seen": 0, "combo": true}, "_backfilled": true}')
+        c = GiftCatalog(path)
+        c.refresh_from_tiktok([{"name": "Snowflake", "diamond_count": 1, "combo": True}])
+        self.assertEqual([(g["name"], g["seen"], g["combo"]) for g in c.list()], [("Snoflake", 143, True)])
+
+
 class GiftAnimationsTest(unittest.TestCase):
     def hub(self, rules):
         h = Hub(JsonStore(tempfile.mkdtemp()), username="host")

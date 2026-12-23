@@ -84,7 +84,7 @@ class GiftRules:
                 continue
             if rule in ("", "any") or (rule.startswith("gift:") and len(rule) > 5) \
                     or (rule.startswith("min:") and rule[4:].isdigit() and int(rule[4:]) in GIFT_MIN_COINS):
-                self._v[action] = rule
+                self._v[action] = "gift:" + gift_name(rule[5:]) if rule.startswith("gift:") else rule
 
     def values(self):
         return dict(self._v)
@@ -93,7 +93,7 @@ class GiftRules:
         """The actions this gift triggers. A gift bound to an action (by its name or "from N coins") does
         that; "any gift" covers only the gifts not bound to anything else - a rose bound to the balloon
         launches the balloon and gives no hint."""
-        name, coins = (gift or "").lower(), int(coins or 0)
+        name, coins = (gift_name(gift) or "").lower(), int(coins or 0)
         bound = {action for action, rule in self._v.items()
                  if (rule.startswith("min:") and coins >= int(rule[4:]))
                  or (rule.startswith("gift:") and rule[5:].lower() == name)}
@@ -170,6 +170,14 @@ def _load_ru():
 
 RU = _load_ru()
 
+# TikTok names one gift two ways: its daily gift list says "Snowflake", the gift events of a LIVE say "Snoflake"
+# (same picture). One name everywhere - the events' one - so a binding made under either spelling works.
+GIFT_ALIASES = {"snowflake": "Snoflake"}
+
+
+def gift_name(name):
+    return GIFT_ALIASES.get((name or "").strip().lower(), name)
+
 
 class GiftCatalog:
     """Every TikTok gift, shared by all rooms: {name: {"coins", "image", "seen", "audio", "combo"}} - the full list comes from
@@ -193,10 +201,21 @@ class GiftCatalog:
                 self.gifts[name] = v if isinstance(v, dict) else {"coins": int(v or 0), "image": "", "seen": 0}
         except (OSError, ValueError):
             pass
+        self._merge_aliases()
         self.saved_at = 0.0
         self.dirty = False
         if not getattr(self, "backfilled", False):
             self.backfill(os.path.join(os.path.dirname(self.path), "rooms"))
+
+    def _merge_aliases(self):
+        """an older file may hold both spellings: one entry, the counts added"""
+        for name in [n for n in self.gifts if gift_name(n) != n]:
+            old = self.gifts.pop(name)
+            g = self._entry(gift_name(name))
+            g["seen"] = g.get("seen", 0) + old.get("seen", 0)
+            for key, value in old.items():
+                if not g.get(key):
+                    g[key] = value
 
     def backfill(self, rooms_dir):
         """once: "seen" from every room's gift journal (rooms/*/gifts*.jsonl), the gifts sent before the counter"""
@@ -211,7 +230,8 @@ class GiftCatalog:
                         except ValueError:
                             continue
                         if g.get("gift") and not g.get("to"):
-                            counts[g["gift"]] = counts.get(g["gift"], 0) + int(g.get("count") or 1)
+                            name = gift_name(g["gift"])
+                            counts[name] = counts.get(name, 0) + int(g.get("count") or 1)
             except OSError:
                 continue
         for name, n in counts.items():
@@ -251,7 +271,7 @@ class GiftCatalog:
         """TikTok's gift list ([{name, diamond_count, image: {url_list}}]): prices and images of every gift"""
         n = 0
         for t in gifts or []:
-            name = (t.get("name") or "").strip()
+            name = gift_name((t.get("name") or "").strip())
             if not name:
                 continue
             g = self._entry(name)

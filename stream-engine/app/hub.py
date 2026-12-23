@@ -17,7 +17,7 @@ from .listen_stats import ListenStats
 from .live_log import LiveLog
 from .reactions.balloons import LikeBalloons
 from .reactions.cake import CakeShows
-from .room_prefs import EmoteRules, EmotesSeen, GiftRules, Toasts, catalog
+from .room_prefs import EmoteRules, EmotesSeen, GiftRules, Toasts, catalog, gift_name
 from .settings import GlobalSettings
 
 
@@ -365,6 +365,7 @@ class Hub:
         coins: the gift's price (TikTok's diamond count) for the "from N coins" rules."""
         if self.closed:                               # shutting down: nothing changes any more
             return
+        gift = gift_name(gift)
         self._seen(v)
         catalog().record(gift, coins, image)
         if not to or to.lower() == self.username:     # to the host: the LIVE's statistics and the battle's gifts
