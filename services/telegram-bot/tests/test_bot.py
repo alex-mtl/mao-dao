@@ -566,6 +566,22 @@ class BotTest(unittest.TestCase):
         self.cb("rej:" + wid)
         self.assertEqual([w["word"] for w in store.get("SAVED#vorobey")["words"]], ["огурец"])   # back again
 
+    def test_changed_handle_moves_everything(self):
+        self.host_and_viewer()
+        self.poll({"credits": {"vorobey": 2}, "unguessed": [{"id": "x", "tiktok_id": "vorobey", "word": "огурец",
+                                                             "lang": "ru"}]})
+        for _ in range(2):                                             # safe to repeat
+            self.poll({"moved": {"vorobey": "Sokol"}})
+        self.assertIsNone(store.get("TT#vorobey"))
+        self.assertEqual((store.get("TT#sokol")["tiktok_id"], store.get("TG#7")["tiktok_id"]), ("sokol", "sokol"))
+        self.assertEqual(list(store.get("GAMEUSERS#mao")["users"]), ["sokol"])
+        self.assertIsNone(store.get("SAVED#vorobey"))
+        self.assertEqual([w["word"] for w in store.get("SAVED#sokol")["words"]], ["огурец"])
+        call("/tg", msg("/hints"))
+        self.assertIn("<b>2</b> подсказки", tg.sent[-1][1])
+        self.poll({"unguessed": [{"id": "y", "tiktok_id": "sokol", "word": "тыква", "lang": "ru"}]})
+        self.assertEqual(tg.sent[-1][0], 7)                            # still told in the messenger
+
     def test_nickname_changes(self):
         self.host_and_viewer()
         call("/tg", msg("/zagadka"))

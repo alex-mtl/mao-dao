@@ -289,10 +289,10 @@ class GuessGame(BaseGame):
         elif item:                                   # a viewer's word: always the normal dictionary
             self.round_level = 2
             self.secret = item["word"]
-            tt = item["tiktok_id"].lower()                  # as the bot knows them: may be an old @handle
+            tt = item["tiktok_id"].lower()                  # the bot's: may be an old @handle
             sid = account_id(identities().lookup(tt))       # as the chat brings them now
             names = getattr(self, "names", {})              # the nickname now, not as it was when picked
-            self.setter = {"id": sid, "tt": tt, "name": names.get(sid) or names.get(tt) or item["name"],
+            self.setter = {"id": sid, "name": names.get(sid) or names.get(tt) or item["name"],
                            "cid": item["id"], "avatar": self._avatar_of(sid)}
             self.played_custom.append(item["id"])
         else:
@@ -358,8 +358,7 @@ class GuessGame(BaseGame):
             self.word_hidden = bool(self.setter) or hide
             if self.setter:                              # the picker earns a hint, the bot keeps the word for them
                 self.add_credits(self.setter["id"], 1, "setter", self.setter.get("name", ""))
-                self.unguessed_custom.append({"id": self.setter.get("cid", ""),
-                                              "tiktok_id": self.setter.get("tt") or self.setter["id"],
+                self.unguessed_custom.append({"id": self.setter.get("cid", ""), "tiktok_id": self.setter["id"],
                                               "word": self.secret, "lang": self.round_lang})
         self.podium = self._podium()
         podium_ids = [p["id"] for p in self.podium]
@@ -1319,8 +1318,7 @@ class GuessGame(BaseGame):
         """for the bot: the round with a viewer's word now (its id and how many of their hints are shown), or None"""
         if not self.setter or self.phase not in (COUNTDOWN, PLAYING):
             return None
-        return {"id": self.setter.get("cid", ""), "hints": len(self.setter_hints),
-                "tiktok_id": self.setter.get("tt") or self.setter["id"],
+        return {"id": self.setter.get("cid", ""), "hints": len(self.setter_hints), "tiktok_id": self.setter["id"],
                 "word": self.secret, "round": self.round_id,   # the bot rebuilds its record if "played" was lost
                 "shown": self.setter_hints, "rejected": self.setter_rejected}
 
@@ -1680,7 +1678,6 @@ class GuessGame(BaseGame):
             self.finished_at = d.get("finished_at", 0.0)
             self.setter, self.setter_t = d.get("setter"), d.get("setter_t", 0.0)
             if self.setter:                              # saved under an old @handle: the current one
-                self.setter.setdefault("tt", self.setter["id"])
                 self.setter["id"] = account_id(identities().lookup(self.setter["id"]))
             self.setter_hints = d.get("setter_hints", [])
             self.word_hidden = d.get("word_hidden", False)

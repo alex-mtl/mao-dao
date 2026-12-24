@@ -16,6 +16,7 @@ import re
 import time
 
 from . import config
+from .identities import identities
 
 KEY_RE = re.compile(r"ключ-тг-[A-Za-z0-9_-]{8}", re.IGNORECASE)
 LINK_COMMANDS = {"настроить связь", "link up"}    # never the messenger's name: TikTok may filter it
@@ -138,6 +139,15 @@ class TelegramLink:
                 out[k] = url
         return out
 
+    def _moved(self):
+        """linked viewers whose @handle changed: {the one the bot keeps: the current one}"""
+        out = {}
+        for k in self.links:
+            cur = str(identities().lookup(k)).lower()
+            if cur != k.lower():
+                out[k] = cur
+        return out
+
     def _setter_waits(self):
         g = self.hub.games.get("guess")
         s = g.setter_status() if g else None
@@ -155,18 +165,24 @@ class TelegramLink:
         credits.update({k: 0 for k in self.sent_credits if k not in g.credits and self.sent_credits[k]})
         names = dict(list((k, v) for k, v in self.hub.names.items() if self.sent_names.get(k) != v)[:500])
         avatars = self._avatars()
+        moved = self._moved()
         want_links = time.time() - self.links_t > LINKS_SEC
         setter = g.setter_status()            # every poll in a viewer's word's round, once (null) when it is over
         extra = {"setter": setter} if setter or self.setter_sent else {}
+        if moved:
+            extra["moved"] = moved
         r = await self.api("/game/poll", v=2, instance=self.instance, results=self.results, played=played, unguessed=unguessed,
                            credits=credits, names=names, queue_ids=[c["id"] for c in g.custom], want_links=want_links,
                            avatars=avatars, **extra)
-        if "error" not in r and extra:
+        if "error" not in r and "setter" in extra:
             self.setter_sent = bool(setter)
         if "error" in r:
             g.played_custom = played + g.played_custom          # retry next time
             g.unguessed_custom = unguessed + g.unguessed_custom
             return
+        for old, new in moved.items():                       # the bot keeps them under the new one now
+            if old in self.links:
+                self.links[new] = self.links.pop(old)
         self.sent_credits.update(credits)
         self.sent_names.update(names)
         self.sent_avatars.update({k: (picture(u), time.time()) for k, u in avatars.items()})

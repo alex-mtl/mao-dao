@@ -1376,7 +1376,11 @@ class IdentitiesTest(unittest.TestCase):
         g.tick(time.time()); g.tick(time.time() + 0.01)
         g.on_comment(Viewer("lisenok", "Lis", uid="7"), "огурец")
         self.assertEqual((g.phase, g.players), (guess_mod.PLAYING, {}))
-        self.assertEqual(g.setter_status()["tiktok_id"], "user49")           # the bot knows them by this one
+        self.assertEqual(g.setter_status()["tiktok_id"], "lisenok")
+        from app.telegram_link import TelegramLink
+        link = TelegramLink(None, "http://bot", "key")
+        link.links = {"user49": {}, "other": {}}                             # what the bot keeps
+        self.assertEqual(link._moved(), {"user49": "lisenok"})
 
     def test_saved_and_loaded(self):
         self.ids.resolve(self.chat("Krestik", "683"))

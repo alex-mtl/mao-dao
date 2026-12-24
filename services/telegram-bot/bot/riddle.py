@@ -648,6 +648,47 @@ def rename(gid, names, items):
             i["name"] = names[i["tt"]]
 
 
+def move_handle(gid, old, new):
+    """a linked viewer changed their TikTok @handle: everything the bot keeps under `old` goes to `new`
+    (the game reports the pair; safe to repeat, and for every game the viewer plays in)"""
+    gu = store.get("GAMEUSERS#" + gid) or {"users": {}}
+    u = gu["users"].pop(old, None)
+    if u:
+        if new not in gu["users"] or int(u.get("at") or 0) > int(gu["users"][new].get("at") or 0):
+            gu["users"][new] = u
+        store.put("GAMEUSERS#" + gid, {"users": gu["users"]})
+    link = store.get("TT#" + old)
+    if link:
+        cur = store.get("TT#" + new)                       # linked again under the new handle meanwhile: that stays
+        if not cur or int(link.get("at") or 0) > int(cur.get("at") or 0):
+            store.put("TT#" + new, dict(link, tiktok_id=new))
+        mine = store.get("TG#" + link["tg"])
+        if mine and mine.get("tiktok_id") == old:
+            store.put("TG#" + link["tg"], dict(mine, tiktok_id=new))
+        store.delete("TT#" + old)
+    saved = store.get("SAVED#" + old)
+    if saved:
+        for w in saved.get("words", []):
+            save_word(new, w["word"], w.get("game"), w.get("lang", ""))
+        store.delete("SAVED#" + old)
+    credits = (store.get("CREDITS#" + gid) or {}).get("credits", {})
+    if old in credits:
+        n = credits.pop(old)
+        credits.setdefault(new, n)                         # the game's own figure for the new handle wins
+        store.put("CREDITS#" + gid, {"credits": credits})
+    for i in words(gid):
+        if i["tt"] == old:
+            store.update(_pk(gid, i["id"]), {"tt": new})
+    store.update("SROUND#" + gid, {"tt": new}, {"tt": old})
+    sp = store.get("SPONSOR#podskazka")
+    if sp and sp["tt"] == old:
+        store.put("SPONSOR#podskazka", dict(sp, tt=new))
+        from .handler import refresh_menus
+        refresh_menus()
+    if u or link:
+        events.log(gid, "handle_moved", tt=new, old=old)
+
+
 MISSING_MSG_SEC = 30                 # the host's "not in the dictionary" note disappears after this
 
 
@@ -666,6 +707,10 @@ def game_poll(game, body):
     from .handler import check_instance_twin           # (circular import otherwise)
     now = time.time()
     check_instance_twin(game, str(body.get("instance") or ""), now)
+    for old, new in (body.get("moved") or {}).items():     # changed @handles: first, the rest comes under the new
+        old, new = str(old).lower(), str(new or "").lower()
+        if old and new and old != new:
+            move_handle(gid, old, new)
     items = {i["id"]: i for i in words(gid)}
     for r in body.get("results") or []:                   # each change only from the state the answer is about:
         it = items.get(r.get("id"))                       # a word the host decided on meanwhile stays decided
