@@ -1363,6 +1363,21 @@ class IdentitiesTest(unittest.TestCase):
         self.assertEqual(self.ids.lookup("Kot"), "Kot")                       # found nobody: nothing goes astray
         self.assertEqual(self.ids.resolve(self.chat("Kot", "6")).id, "Kot~6")
 
+    def test_setter_with_an_old_handle_cannot_guess(self):
+        self.ids.resolve(Viewer("user49", "Lis", uid="7"))
+        self.ids.resolve(Viewer("lisenok", "Lis", uid="7"))                  # changed the @handle
+        g = GuessGame(JsonStore(tempfile.mkdtemp()))
+        g.set_lang("ru")
+        g.queue_custom({"id": "r1", "word": "огурец", "name": "Lis", "tiktok_id": "user49"})   # the bot's old link
+        sem = g.sem_for("ru", 2)
+        rank = np.arange(1, sem.size + 1, dtype="<u2")                     # the ranker's table, stubbed
+        rank[[0, sem.index["огурец"]]] = rank[[sem.index["огурец"], 0]]
+        g.put_ranking(g.planned_next()[0], "огурец", rank)
+        g.tick(time.time()); g.tick(time.time() + 0.01)
+        g.on_comment(Viewer("lisenok", "Lis", uid="7"), "огурец")
+        self.assertEqual((g.phase, g.players), (guess_mod.PLAYING, {}))
+        self.assertEqual(g.setter_status()["tiktok_id"], "user49")           # the bot knows them by this one
+
     def test_saved_and_loaded(self):
         self.ids.resolve(self.chat("Krestik", "683"))
         self.ids.resolve(Viewer("krestik63119", "Krestik", uid="683"))
