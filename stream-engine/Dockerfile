@@ -27,7 +27,8 @@ COPY tools/build_assets.py tools/lang_ru.py tools/ru_secret_exclude.txt ./
 # "easy" level = the original dictionary (any part of speech); "normal" = nouns only, bigger
 RUN python build_assets.py --lang en --level easy --out /assets/en-easy
 RUN python build_assets.py --lang ru --level easy --vocab-size 50000 --out /assets/ru-easy
-RUN python build_assets.py --lang en --level normal --out /assets/en
+# English "normal" is a finished dictionary (tools/apply_package_en.py): taken as is, never rebuilt
+COPY word-data/built/en /assets/en
 RUN python build_assets.py --lang ru --level normal --vocab-size 100000 --out /assets/ru
 # "hard" (Russian only) = normal + every common noun of OpenCorpora
 RUN python build_assets.py --lang ru --level hard --vocab-size 100000 --out /assets/ru-hard
@@ -37,7 +38,7 @@ RUN python build_assets.py --lang fr --level normal --out /assets/fr
 RUN python build_assets.py --lang es --level normal --out /assets/es
 # the game itself needs no embeddings (the word-ranker Lambdas rank the words): word lists + metadata only.
 # The full /assets (with embeddings) is for the Lambdas and the tests: docker build --target assets
-RUN for d in /assets/*; do mkdir -p /assets-game/$(basename $d)  && cp $d/vocab.txt $d/meta.json $d/secret_nouns.txt /assets-game/$(basename $d)/; done
+RUN for d in /assets/*; do mkdir -p /assets-game/$(basename $d)  && cp $d/vocab.txt $d/meta.json $d/secret_nouns.txt /assets-game/$(basename $d)/; [ ! -f $d/valid_nouns.txt ] || cp $d/valid_nouns.txt /assets-game/$(basename $d)/; done
 
 # ---- stage 2: runtime (small: no torch, no model) ----
 FROM python:3.12-slim

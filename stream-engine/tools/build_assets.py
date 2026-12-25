@@ -223,6 +223,8 @@ def main():
     ap.add_argument("--level", default="normal", choices=["easy", "normal", "hard"])
     ap.add_argument("--vocab-size", type=int, default=0, help="default: 30000 easy, 50000 normal")
     args = ap.parse_args()
+    if args.lang == "en" and args.level != "easy":
+        ap.error("English 'normal' is not built here: word-data/built/en is made by tools/apply_package_en.py")
     size = args.vocab_size or (30000 if args.level == "easy" else 50000)
     os.makedirs(args.out, exist_ok=True)
     t0 = time.time()

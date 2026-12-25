@@ -10,6 +10,11 @@ from app.room_prefs import GiftCatalog, GiftRules, Toasts
 from app.storage import JsonStore
 
 
+def nouns(g):
+    """words a viewer or the host may pick: the dictionary also holds verbs and adjectives"""
+    return [w for w in g.sem.words if not g.sem.valid_nouns or w in g.sem.valid_nouns]
+
+
 class GiftRulesTest(unittest.TestCase):
     def test_any_gift_gives_a_hint_by_default(self):
         r = GiftRules()
@@ -317,9 +322,9 @@ class MonitorTest(unittest.TestCase):
 
     def test_word_queue_and_a_break(self):
         h, g = self.game()
-        g.queue_custom({"id": "v1", "word": g.sem.words[100], "name": "Нина", "tiktok_id": "nina"})
+        g.queue_custom({"id": "v1", "word": nouns(g)[100], "name": "Нина", "tiktok_id": "nina"})
         self.assertEqual(g.control("queue_add", {"word": "qqqzzz"}), {"ok": False, "error": "not_in_dictionary"})
-        self.assertTrue(g.control("queue_add", {"word": g.sem.words[200], "first": True}))
+        self.assertTrue(g.control("queue_add", {"word": nouns(g)[200], "first": True}))
         q = g.monitor()["plan"]["queue"]
         self.assertEqual([x["host"] for x in q], [True, False])
         self.assertTrue(g.control("queue_move", {"id": "v1", "to": 0}))
@@ -335,12 +340,12 @@ class MonitorTest(unittest.TestCase):
         g.tick(time.time())
         self.assertEqual(g.round_id, 2)
         self.assertIsNone(g.setter)                                          # the host's word: nobody to name
-        self.assertEqual(g.secret, g.sem.words[200])
+        self.assertEqual(g.secret, nouns(g)[200])
 
     def test_a_viewers_word_added_by_the_host(self):
         h, g = self.game()
         g.control("finish", {})
-        word = g.sem.words[300]
+        word = nouns(g)[300]
         self.assertTrue(g.control("queue_add", {"word": word, "tiktok_id": "Innusya", "name": "Иннуся"}))
         q = g.monitor()["plan"]["queue"][0]
         self.assertEqual((q["name"], q["host"], q["manual"]), ("Иннуся", False, True))

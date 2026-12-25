@@ -35,6 +35,11 @@ similarity to the secret word (the secret itself is always #1) — `SemanticInde
 `stream-engine/app/games/guess/semantic.py`, the same math in `ranking()` of `services/word-ranker/handler.py`,
 which is what production uses (the game server holds no vectors).
 
+**English `en` (2026-12-25).** Дружок's finished package, not built by `build_assets.py`: 38 359 lemmas of any
+part of speech may be guessed, 6 524 noun secrets, 1024-dim vectors (`BAAI/bge-large-en-v1.5` over
+"word — definition"). A viewer's / host's word must be in `valid_nouns.txt` (23 269 singular nouns), as in
+Russian. `tools/apply_package_en.py` makes `built/en` from the package; `en-easy` is the old MiniLM one.
+
 **Russian difficulty groups (2026-11-02).** The secret pool of `ru` (5 784 words, `pools` in `meta.json`) is split
 by wordfreq zipf into three near-equal groups — simple (zipf > 3.86, 1 922), normal (> 3.44, 1 884), hard (the
 rest, 1 978); thresholds and the zipf of every `ru` vocab word are in `built/ru/difficulty.json` (on the server:

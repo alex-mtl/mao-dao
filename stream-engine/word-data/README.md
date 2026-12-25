@@ -38,7 +38,8 @@ zips) are byte-identical to `built/`.
 
 | Model | Revision | Dictionaries | License |
 |---|---|---|---|
-| `sentence-transformers/all-MiniLM-L6-v2` | 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 | en, en-easy | Apache-2.0 |
+| `sentence-transformers/all-MiniLM-L6-v2` | 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 | en-easy (en until 2026-12-25) | Apache-2.0 |
+| `BAAI/bge-large-en-v1.5` — computed on Kaggle, not in models/ | — | en since 2026-12-25 | MIT |
 | `cointegrated/rubert-tiny2` | e8ed3b0c8bbf4fb6984c3de043bf7d2f4e5969ae | ru-easy, ru-hard; ru until 2026-10-27 (that matrix: git history before 2026-11-04) | MIT |
 | `ai-forever/sbert_large_mt_nlu_ru` (Sber, ex-SberDevices; 1024-dim) — computed on Kaggle GPU on 2026-10-25, notebook `kaggle/sbert-full.ipynb` (Kaggle kernel kimalexandermontreal/sbert-full): `SentenceTransformer(...).encode(vocab, batch_size=256, normalize_embeddings=True)` over `built/ru/vocab.txt` from GitHub main, saved as float16; weights from the HF Hub (revision not recorded, not in models/) | — | ru (normal) since 2026-10-27: `built/ru/embeddings.npy` | see the model card |
 | `sentence-transformers/LaBSE` | 836121a0533e5664b21c7aacc5d22951f2b8b25b | fr | Apache-2.0 |
@@ -61,7 +62,7 @@ frequency of each pool word; the game picks normal-level Russian secrets only fr
 | Dictionary | vocab_hash | Built | Code |
 |---|---|---|---|
 | en-easy | d20aff51a53d | 2026-10-14 | election-game 0373694 |
-| en | 214fea340819 | 2026-10-14 | election-game 0373694 |
+| en | b3d8fb2df8a4 | 2026-12-25: `tools/apply_package_en.py` — Дружок's wide dictionary: 38 359 lemmas of any part of speech, 6 524 noun secrets, `valid_nouns.txt`, BAAI/bge-large-en-v1.5 (1024-dim) over "word — definition" (Kaggle kernel kimalexandermontreal/bge-en-definitions-encode; input in `definitions/definitions-en-38359.txt`). Before: 214fea340819 (nouns only, MiniLM) | quiz `tools/apply_package_en.py` |
 | ru-easy | aa9d346e1399 | 2026-10-14 | election-game 0373694 |
 | ru | 792901f602ba | 2026-11-04: `tools/apply_definitions.py` — vocab = the words of the definition run (37 218; 1 142 uncertain words left out, 38 of them were secrets), embeddings: Sber large over "слово — определение" (see `definitions/`). Before: adea3f1869b5 (38 360 words, bare-word Sber matrix since 2026-10-27) | election-game 0373694 + quiz tools/apply_definitions.py |
 | ru-hard | f4b8e7ff8552 | 2026-10-23 | quiz `stream-engine/tools` 11c42ee |

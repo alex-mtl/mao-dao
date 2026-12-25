@@ -202,6 +202,15 @@ class RussianTest(unittest.TestCase):
         self.assertEqual(g.dict_key("en", 3), "en")                # no hard dictionary: the normal one
         self.assertEqual(g.dict_key("en", 1), "en-easy")
 
+    def test_english_wide_dictionary(self):
+        g = GuessGame(JsonStore(tempfile.mkdtemp()))
+        g.set_lang("en")
+        sem = g.sems["en"]
+        for w in ("eat", "beautiful", "running"):
+            self.assertEqual(sem.normalize(w)[0], w)               # any part of speech can be guessed
+            self.assertEqual(g.check_custom({"word": w}), (False, None))   # but only a noun can be set
+        self.assertEqual(g.check_custom({"word": "cats"}), (True, "cat"))
+
     def test_difficulty_groups(self):
         g = GuessGame(JsonStore(tempfile.mkdtemp()))
         sem = g.sems["ru"]
