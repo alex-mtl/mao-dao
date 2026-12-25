@@ -34,7 +34,7 @@ window.I18N = (() => {
       'set.hint_cd': 'Pause between hints', 'set.hint_cd.v': '{n} s',
       'set.host.btn': '📲 Connect the host bot', 'set.host.note': 'Open on your phone (link works once, 10 min). Do not show it on the stream!', 'set.host.err': 'Bot unavailable', 'set.tt.link': '📋 Link for TT Studio', 'set.tt.alpha': '📋 Link: transparent camera zone', 'set.tt.copied': '✔ Link copied', 'set.tt.bat': '⬇ TT launcher (.bat)',
       'set.chroma': 'TT chroma key (green top)', 'set.chroma_top': 'Green zone height', 'set.chroma_top.v': '{n}%', 'set.frame': 'Frame format', 'set.frame.v': '9:{n}',
-      'set.level': 'Difficulty', 'set.level.1': 'easy (any words)', 'set.level.2': 'normal (nouns)',
+      'set.level': 'Difficulty', 'set.level.1': 'easy (any words)', 'set.level.2': 'normal',
       'alert.off': '🔕 STREAM ALERTS: OFF', 'alert.on': '🔔 STREAM ALERTS: ON', 'alert.feed': 'LIVE CHAT', 'alert.armed': '🔔 CLICK TO TURN ALERTS BACK ON',
       'alert.chat': '{name} says: {text}', 'alert.gift': 'Gift from {name}! {gift}',
       'alert.hello': 'Stream alerts are on. I will ring when someone writes in the chat.',

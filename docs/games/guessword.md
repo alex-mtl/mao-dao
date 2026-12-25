@@ -140,7 +140,7 @@ engine they are guess options (`GuessGame.SCREEN`, saved with the room) and go t
 A mode of the same room and engine, next to Battle / Guess the Word / Animation (Start ▾ on the room page;
 engine game `anagram`, page `app/web/anagram/`). Mockup with the animations: `stream-engine/app/web/demo/anagram.html`.
 
-- **Round word**: a noun of 11+ letters from the Guess the Word dictionary of the room's language
+- **Round word**: a noun of 11+ letters (English: any word of 11+ letters) from the Guess the Word dictionary of the room's language
   (`assets/<lang>/vocab.txt`, nouns = `valid_nouns.txt` when present; Russian: 9 111 words). A word is not picked again
   until every long word of the language was played (`anagram/used_words.json`, kept across streams), then a new cycle.
 - **Answers**: one word of the chat, 3+ letters, `ё` = `е`. Made of the round word's letters (each letter as many times

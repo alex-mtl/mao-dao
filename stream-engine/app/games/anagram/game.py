@@ -53,7 +53,8 @@ def normalize(text):
 
 class Dictionary:
     """The game's words of one language: the Guess the Word vocabulary (vocab.txt). Round words: nouns of
-    LONG_MIN+ letters (valid_nouns.txt when the language has it)."""
+    LONG_MIN+ letters (valid_nouns.txt when the language has it); in English any word of LONG_MIN+ letters
+    (its valid_nouns.txt is for Guess the Word's custom words only)."""
 
     def __init__(self, path, lang):
         self.lang = lang
@@ -62,6 +63,8 @@ class Dictionary:
             self.words = {normalize(w) for w in f if self.letter_re.fullmatch(normalize(w))}
         nouns = set()
         try:
+            if lang == "en":
+                raise OSError                       # any word can be the round word
             with open(os.path.join(path, "valid_nouns.txt"), encoding="utf-8") as f:
                 nouns = {normalize(w) for w in f if w.strip()}
         except OSError:
