@@ -712,6 +712,7 @@ return [
     'clip_cta2' => 'devine le mot en premier',
     'clip_guessed_by' => 'TROUVÉ PAR',
     'clip_cover_game' => 'DEVINE LE MOT',
+    'clip_no_cover' => 'Pas de couverture : aucune image du tableau avant la fin de la manche dans l\'enregistrement.',
     'clip_cover_title1' => 'LE CHAT A ÉCHOUÉ',
     'clip_cover_title2' => 'ET TOI, TU AS TROUVÉ ?',
     'clip_cover_caption' => ':n MIN · TOP 10 JUSTE AVANT LA RÉPONSE',

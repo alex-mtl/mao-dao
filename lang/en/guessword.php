@@ -712,6 +712,7 @@ return [
     'clip_cta2' => 'guess the word first',
     'clip_guessed_by' => 'GUESSED BY',
     'clip_cover_game' => 'GUESS THE WORD',
+    'clip_no_cover' => 'No cover: the recording has no frame with the table before the end of the round.',
     'clip_cover_title1' => 'CHAT FAILED',
     'clip_cover_title2' => 'CAN YOU GUESS?',
     'clip_cover_caption' => ':n MIN · TOP 10 SECONDS BEFORE THE ANSWER',

@@ -712,6 +712,7 @@ return [
     'clip_cta2' => 'adivina la palabra primero',
     'clip_guessed_by' => 'LA ACERTÓ',
     'clip_cover_game' => 'ADIVINA LA PALABRA',
+    'clip_no_cover' => 'Sin portada: la grabación no tiene ninguna imagen de la tabla antes del final de la ronda.',
     'clip_cover_title1' => 'EL CHAT FALLÓ',
     'clip_cover_title2' => '¿Y TÚ LA ADIVINASTE?',
     'clip_cover_caption' => ':n MIN · TOP 10 SEGUNDOS ANTES DE LA RESPUESTA',

@@ -149,7 +149,7 @@ export default function ClipForm({ room, live, round, onClose }) {
                 onProgress: (p) => setState({ stage: p.stage === 'mux' ? 'mux' : 'building', frame: p.frame, frames: p.frames }),
             });
             const url = URL.createObjectURL(blob);
-            let coverUrl = null;
+            let coverUrl = null, noCover = false;
             if (withCover && !trial) {
                 setState({ stage: 'cover' });
                 const { buildCover } = await import('./cover.js');
@@ -158,9 +158,10 @@ export default function ClipForm({ room, live, round, onClose }) {
                     src, t0, t1, date, username: room.tiktok,
                     labels: { game: t('guessword.clip_cover_game'), title1: t('guessword.clip_cover_title1'), title2: t('guessword.clip_cover_title2'), caption: t('guessword.clip_cover_caption', { n: minutes }) },
                 });
-                coverUrl = URL.createObjectURL(await cv.convertToBlob({ type: 'image/png' }));
+                if (cv) coverUrl = URL.createObjectURL(await cv.convertToBlob({ type: 'image/png' }));
+                else noCover = true;
             }
-            setState({ stage: 'done', url, coverUrl, seconds: Math.round((performance.now() - t00) / 1000), length: Math.round(pl.total), drift, trial });
+            setState({ stage: 'done', url, coverUrl, seconds: Math.round((performance.now() - t00) / 1000), length: Math.round(pl.total), drift, trial, noCover });
             // saved at once, like the digest: the video lives only in this tab's memory until then (a trial piece is only watched)
             if (!trial) for (const [href, download] of [[url, `${base}.mp4`], [coverUrl, `${base}-cover.png`]]) {
                 if (!href) continue;
@@ -258,6 +259,7 @@ export default function ClipForm({ room, live, round, onClose }) {
                                 <p className="text-sm font-semibold text-success-700">{t(state.trial ? 'guessword.clip_trial_done' : 'guessword.clip_done', { s: state.length, took: state.seconds })}</p>
                                 {!state.trial && <p className="text-xs text-ink-500">{t('guessword.digest_saved')}</p>}
                                 {!file && Math.abs(state.drift) >= 1 && <p className="text-xs text-ink-500">{t('guessword.clip_sync_note', { s: state.drift })}</p>}
+                                {state.noCover && <p className="text-xs text-warning-800">{t('guessword.clip_no_cover')}</p>}
                                 <video src={state.url} controls className="w-40 rounded-lg bg-ink-900" />
                                 <div className="flex flex-wrap gap-2">
                                     {!state.trial && <a href={state.url} download={`${base}.mp4`} className="inline-flex rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">{t('guessword.digest_download')}</a>}

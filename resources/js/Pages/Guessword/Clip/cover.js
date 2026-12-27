@@ -7,19 +7,16 @@ import { BRAND } from './draw.js';
 export const CW = 1080, CH = 1440;
 const FONT = (px) => `900 ${px}px "Arial Black", "Segoe UI Emoji", "Noto Color Emoji", Arial, sans-serif`;
 
-// is the game's table on the frame? The rank badges at the left of its top five rows are bright; the results screen, the
-// "nobody guessed" window and a just started round are dark there
+// is the game's table on the frame? A thin vertical strip through the rank badges of its top rows: they are bright most of the
+// way down (0.66-0.83 of the strip on real frames), the results screen and a just started round are dark there (0.00). A strip,
+// not a point per row: the rows move down when the "new word" row is on top
 function hasTable(pic) {
-    const w = pic.width, h = pic.height, cx = new OffscreenCanvas(4, 5).getContext('2d', { willReadFrequently: true });
-    for (let r = 0; r < 5; r++) cx.drawImage(pic, w * (TABLE.x + TABLE.w * 0.032), h * (TABLE.y + TABLE.row * (r + 0.5)), w * 0.006, 2, 0, r, 4, 1);
-    const d = cx.getImageData(0, 0, 4, 5).data;
-    let rows = 0;
-    for (let r = 0; r < 5; r++) {
-        let max = 0;
-        for (let i = r * 16; i < (r + 1) * 16; i++) if (i % 4 !== 3) max = Math.max(max, d[i]);
-        if (max > 170) rows++;
-    }
-    return rows >= 4;
+    const w = pic.width, h = pic.height, N = 100, cx = new OffscreenCanvas(1, N).getContext('2d', { willReadFrequently: true });
+    cx.drawImage(pic, w * (TABLE.x + TABLE.w * 0.045), h * TABLE.y, 1, h * TABLE.row * 8, 0, 0, 1, N);
+    const d = cx.getImageData(0, 0, 1, N).data;
+    let lit = 0;
+    for (let i = 0; i < N; i++) if (Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 170) lit++;
+    return lit > N / 2;
 }
 
 /**
@@ -35,10 +32,10 @@ async function tableFrame(src, t0, t1, before) {
     return null;
 }
 
-/** the table a few seconds before the end of the round [t0, t1] -> the cover canvas */
+/** the table a few seconds before the end of the round [t0, t1] -> the cover canvas, or null: no such frame */
 export async function buildCover({ src, t0, t1, before = 8, labels, date, username }) {
     const frame = await tableFrame(src, t0, t1, before);
-    if (!frame) throw new Error('no frame with the table before the end of the round');
+    if (!frame) return null;
     const cv = new OffscreenCanvas(CW, CH), ctx = cv.getContext('2d');
     ctx.fillStyle = '#0a0019';
     ctx.fillRect(0, 0, CW, CH);
