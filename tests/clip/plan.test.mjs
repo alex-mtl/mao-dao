@@ -1,6 +1,6 @@
 // node tests/clip/plan.test.mjs : the pure parts of the hard-round clip (resources/js/Pages/Guessword/Clip/plan.js)
 import assert from 'node:assert/strict';
-import { candidates, defaultPicks, FPS, plan, stallFrom, stripAnnouncer, subtitleChunks, utterances } from '../../resources/js/Pages/Guessword/Clip/plan.js';
+import { alignRecording, candidates, defaultPicks, driftAt, FPS, plan, shiftDrift, stallFrom, stripAnnouncer, subtitleChunks, utterances } from '../../resources/js/Pages/Guessword/Clip/plan.js';
 
 const say = (start, text, per = 0.4) => text.split(' ').map((w, i) => [start + i * per, start + i * per + per - 0.05, w]);
 
@@ -68,3 +68,13 @@ console.log('clip plan: ok');
 const ann = [...say(100, 'Огромный скачок у Родион Увы, Родион Чтобы победить, нужно подписаться.', 0.3), ...say(110, 'Молодец апельсин дожала дожала!'), ...say(120, 'огромный скачок у скиллтер почти таша в одном шаге от победы', 0.3), ...say(130, 'Это вот про настойчивость')];
 assert.deepEqual(stripAnnouncer(ann).map((w) => w[2]).join(' '), 'Молодец апельсин дожала дожала! Это вот про настойчивость');
 console.log('announcer: ok');
+
+// a recording with a gap: after media second 1000 the playlist's clock runs 40 s further ahead
+const rec = { start: 5000, segments: Array.from({ length: 500 }, (_, i) => ({ at: 5000 + i * 4 + (i >= 250 ? 40 : 0), dur: 4 })) };
+assert.equal(shiftDrift(rec, 16, 5016), 0);
+const al = alignRecording(rec, [[100, 101, 'до'], [1500, 1501, 'после']], 16, 5016.5);
+assert.equal(al.liveStart, 5016);
+assert.deepEqual(al.words, [[100, 101, 'до'], [1540, 1541, 'после']]);
+// a word keeps its own picture and sound: the wall clock of its new time = the wall clock of its media time
+assert.equal(al.liveStart + al.words[1][0], rec.start + (1500 + 16) + driftAt(rec, 1500 + 16));
+console.log("recording's gaps: ok");

@@ -3,24 +3,9 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import { useLaravelReactI18n } from 'laravel-react-i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { extension } from '../Digest/livecenter.js';
-import { candidates, defaultPicks, plan as makePlan, stripAnnouncer } from './plan.js';
+import { alignRecording, candidates, defaultPicks, plan as makePlan, stripAnnouncer } from './plan.js';
 
 const ms = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-/**
- * The playlist's wall clock minus its media time at media second m. The words are timed in MEDIA time (what Whisper heard), the picture
- * is placed by the wall clock (#EXT-X-PROGRAM-DATE-TIME), and TikTok's recording has gaps after which the clock runs ahead of the media
- * (-1.9 s up to 4.5 h of the 15.11.2026 recording, +15.5 s after it): a fixed picture sync cannot fit both halves.
- */
-function clockDrift(hls, m) {
-    let c = 0;
-    for (const s of hls.segments) {
-        if (m < c + s.dur) return (s.at - hls.start) - c;
-        c += s.dur;
-    }
-    const l = hls.segments[hls.segments.length - 1];
-    return (l.at - hls.start) - (c - l.dur);
-}
-
 const speechUrl = (room, live, round) => (room.foreign
     ? route('guessword.rooms.archive.speech', [room.id, live, round])
     : route('guessword.archive.speech', [live, round]));
@@ -36,8 +21,8 @@ export default function ClipForm({ room, live, round, onClose }) {
     const [hook, setHook] = useState('');
     const [withCover, setWithCover] = useState(true);
     // the picture of LIVE Center runs ~2.3 s behind the recording the words were timed on (measured 15.11.2026 on round 51); kept per browser
-    const [sync, setSync] = useState(() => { try { const v = Number(localStorage.getItem('clipSync2')); return localStorage.getItem('clipSync2') !== null && Number.isFinite(v) ? v : 0; } catch { return 0; } });
-    const changeSync = (v) => { setSync(v); try { localStorage.setItem('clipSync2', String(v)); } catch { /* storage is optional */ } };
+    const [sync, setSync] = useState(() => { try { const v = Number(localStorage.getItem('clipSync3')); return localStorage.getItem('clipSync3') !== null && Number.isFinite(v) ? v : 0; } catch { return 0; } });
+    const changeSync = (v) => { setSync(v); try { localStorage.setItem('clipSync3', String(v)); } catch { /* storage is optional */ } };
     const [state, setState] = useState({ stage: 'form' });
     const [file, setFile] = useState(null);                 // a local MP4 of the recording, chosen by the user (when LIVE Center cannot give it)
     const abortRef = useRef(null), canvasRef = useRef(null);
@@ -52,10 +37,27 @@ export default function ClipForm({ room, live, round, onClose }) {
         return () => { gone = true; };
     }, [room, live.file, round.round]);
 
+    // the LIVE Center recording of this LIVE: undefined = being looked for, null = not to be had. Needed before the list of
+    // remarks: the words' times are right only after they are set on the recording's clock
+    const [rec, setRec] = useState(undefined);
+    useEffect(() => {
+        let gone = false;
+        if (!ext || !live.tiktokRoom) { setRec(null); return undefined; }
+        setRec(undefined);
+        (async () => {
+            const lc = await import('../Digest/livecenter.js');
+            const replay = await lc.findReplay(live.tiktokRoom, live.epoch);
+            return replay?.m3u8 ? { hls: await lc.playlist(replay) } : null;
+        })().catch(() => null).then((r) => { if (!gone) setRec(r); });
+        return () => { gone = true; };
+    }, [!!ext, live.tiktokRoom, live.epoch]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+    const aligned = useMemo(() => (data && data !== 'none' && rec && data.shift != null ? alignRecording(rec.hls, data.words, data.shift, live.epoch) : null), [data, rec, live.epoch]);
     const t0 = data?.round?.offset, t1 = data?.round ? data.round.offset + data.round.duration : 0;
     const minutes = Math.round((round.duration || 0) / 60);
-    const words = useMemo(() => (data && data !== 'none' ? stripAnnouncer(data.words) : []), [data]);   // the host only: the announcer's lines are cut out
-    const cands = useMemo(() => (data && data !== 'none' ? candidates(words, t0, t1) : []), [data, words]);
+    // the host only: the announcer's lines are cut out
+    const words = useMemo(() => (data && data !== 'none' && rec !== undefined ? stripAnnouncer(aligned ? aligned.words : data.words) : []), [data, rec, aligned]);
+    const cands = useMemo(() => (words.length ? candidates(words, t0, t1) : []), [words]);   // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         if (cands.length) setPicked(defaultPicks(cands, t0, t1));
         setHook(t('guessword.clip_hook_default', { n: minutes }));
@@ -105,19 +107,15 @@ export default function ClipForm({ room, live, round, onClose }) {
             let src = null, hls = null, liveStart = 0, drift = 0;
             if (file) {
                 src = { file };
-            } else if (!ext || !live.tiktokRoom) {
-                setState({ stage: 'needfile', message: t('guessword.clip_need_file') }); return;
+            } else if (!rec) {
+                setState({ stage: 'needfile', message: (ext && live.tiktokRoom ? t('guessword.digest_lc_notfound') + ' ' : '') + t('guessword.clip_need_file') }); return;
             } else {
                 setState({ stage: 'finding' });
-                const lc = await import('../Digest/livecenter.js');
-                const replay = await lc.findReplay(live.tiktokRoom, live.epoch);
-                if (!replay?.m3u8) { setState({ stage: 'needfile', message: t('guessword.digest_lc_notfound') + ' ' + t('guessword.clip_need_file') }); return; }
-                hls = await lc.playlist(replay);
-            // The words are timed against the RECORDING (the game's voice in it), so the picture is placed by the playlist's own clock plus
-            // the recording's shift against the log (speech.shift_s); the log's epoch only when no shift is known. Unix clocks of TikTok and of
-            // the engine differ by seconds (21 s on 30.10), which at 1x puts the host's words on a different picture.
-                liveStart = (data.shift != null ? hls.start + data.shift + clockDrift(hls, data.shift + data.round.offset + data.round.duration / 2) : live.epoch) - (Number(sync) || 0);
-                drift = Math.round((live.epoch - hls.start - (data.shift ?? live.epoch - hls.start)) * 10) / 10;
+                hls = rec.hls;
+                // the picture is placed by the playlist's own clock (aligned.liveStart, the words are already on it); the log's
+                // epoch only when no shift is known
+                liveStart = (aligned ? aligned.liveStart : live.epoch) - (Number(sync) || 0);
+                drift = aligned ? Math.round((live.epoch - aligned.liveStart) * 10) / 10 : 0;
                 const bad = await (await import('../Digest/build.js')).unsupportedHls(hls);
                 if (bad) { setState({ stage: 'error', message: why(bad) }); return; }
                 src = { hls, liveStart };
@@ -157,7 +155,7 @@ export default function ClipForm({ room, live, round, onClose }) {
                 const { buildCover } = await import('./cover.js');
                 const date = (live.date || live.file.slice(0, 10)).split('-').reverse().join('.');
                 const cv = await buildCover({
-                    src, t1, date, username: room.tiktok,
+                    src, t0, t1, date, username: room.tiktok,
                     labels: { game: t('guessword.clip_cover_game'), title1: t('guessword.clip_cover_title1'), title2: t('guessword.clip_cover_title2'), caption: t('guessword.clip_cover_caption', { n: minutes }) },
                 });
                 coverUrl = URL.createObjectURL(await cv.convertToBlob({ type: 'image/png' }));
@@ -182,9 +180,9 @@ export default function ClipForm({ room, live, round, onClose }) {
                 <p className="font-heading text-base font-bold text-ink-900">{t('guessword.clip_title', { n: round.round, word: round.word || '?' })}</p>
                 <button type="button" onClick={onClose} className="text-sm font-semibold text-ink-500 hover:underline" disabled={busy}>{t('guessword.digest_close')}</button>
             </div>
-            {data === null && <p className="mt-2 text-sm text-ink-500">{t('guessword.clip_loading')}</p>}
+            {(data === null || (data !== 'none' && rec === undefined)) && <p className="mt-2 text-sm text-ink-500">{t('guessword.clip_loading')}</p>}
             {data === 'none' && <p className="mt-2 text-sm text-danger-700">{t('guessword.clip_no_speech')}</p>}
-            {data && data !== 'none' && (
+            {data && data !== 'none' && rec !== undefined && (
                 <div className="mt-3 flex flex-wrap items-start gap-4">
                     <div className="min-w-0 flex-1 space-y-3">
                         <p className="text-sm text-ink-600">{t('guessword.clip_intro')}</p>

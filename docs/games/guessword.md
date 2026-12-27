@@ -477,6 +477,11 @@ the LIVE Center extension installed). The form lists the host's remarks as check
   Then the rounds of the LIVE get "Make a clip". Tests: `GuesswordSpeechJobTest`.
 - **Code**: `resources/js/Pages/Guessword/Clip/` (`plan.js` pure, `draw.js` the overlay, `build.js` the video and sound on the digests'
   `hlsDense` / `keyPictures`, `cover.js`, `ClipForm.jsx`). `DevDigest/build.js` exports its `keyDecoder` / `stretchSound`.
+- **The recording's gaps** (`plan.js` `alignRecording`): a LIVE Center recording's playlist clock runs ahead of its media time after every
+  gap (25.12.2026: +40 s after 3.8 h, +65 s after 5.2 h). The log runs on a real clock, so its second 0 is one point of the playlist's
+  clock (`shift` + the drift it was measured at); the words are stored in media time and are moved by the gaps before them. Until
+  27.12.2026 the drift at the round was added to the picture instead: late rounds showed the next round (cover and finale).
+  The cover is the frame ~8 s before the round's end and must have the table on it (bright rank badges), else earlier frames are tried.
 - **Tests**: `node tests/clip/plan.test.mjs` (pure parts); `tests/clip/e2e.mjs` (developer machine with Chrome: the modules build a clip
   and a cover from a local HLS cut that stands in for LIVE Center, made by `tiktok-clips/tools/hls-cut.js`); PHP `GuesswordSpeechTest`.
   The ffmpeg version for local work: `tiktok-clips/tools/hard-round.js` (copy in `services/tiktok-clips-tools/`).

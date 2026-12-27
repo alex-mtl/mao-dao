@@ -98,7 +98,8 @@ class ArchiveController extends Controller
 
     /**
      * What the clip form of one round needs: the round (its place in the LIVE, length, winner) and the host's words
-     * from shortly before it to ~2.5 minutes after its end (the remarks to choose from).
+     * from before it to ~2.5 minutes after its end (the remarks to choose from). The margin before is for the recording's gaps:
+     * after them a word's stored time is earlier than the log's by the gap (Clip/plan.js alignRecording re-times them).
      */
     public function speech(Request $request, string $live, int $round, ?GuesswordRoom $room = null): JsonResponse
     {
@@ -106,7 +107,7 @@ class ArchiveController extends Controller
         abort_unless(preg_match('/^[\w.:-]{1,120}$/', $live) === 1, 404);
         $row =GuesswordRound::where('room_id', $room->id)->where('live_key', $live)->where('round', $round)->first();
         abort_if($row === null || $row->offset_s === null || $row->duration_s === null, 404);
-        $slice = $this->speech->slice($room, $live, $row->offset_s - 10, $row->offset_s + $row->duration_s + 150);
+        $slice = $this->speech->slice($room, $live, $row->offset_s - 300, $row->offset_s + $row->duration_s + 150);
         abort_if($slice === null, 404);
 
         return response()->json([

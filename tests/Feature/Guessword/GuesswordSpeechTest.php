@@ -61,7 +61,7 @@ it('lists LIVEs with speech on the archive page and serves a round\'s words', fu
     $r = $this->actingAs($this->user)->getJson("/guessword/archive/rounds/{$this->live}/41/speech")->assertOk()->json();
     expect($r['round'])->toMatchArray(['round' => 41, 'word' => 'песок', 'duration' => 954, 'winner' => 'Ann 🇲🇩', 'winnerId' => 'ann', 'winnerUid' => '1'])
         ->and($r['shift'])->toBe(4.4)
-        ->and(array_column($r['words'], 2))->toBe(['до', 'внутри', 'после']);   // from 10 s before the round to 150 s after its end
+        ->and(array_column($r['words'], 2))->toBe(['до', 'внутри', 'после']);   // from 300 s before the round (the recording's gaps) to 150 s after its end
 });
 
 it('answers 404 for a LIVE without speech, an unfinished round or a foreign room', function () {

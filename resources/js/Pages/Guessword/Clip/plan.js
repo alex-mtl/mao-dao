@@ -81,6 +81,51 @@ export function stripAnnouncer(words) {
     return words.filter((_, i) => !drop[i]);
 }
 
+// ---- the recording's clock ----
+// A LIVE Center recording has gaps: after each the playlist's wall clock runs further ahead of the media time (25.12.2026: +40 s
+// after 3.8 h, +65 s after 5.2 h). The words are stored as media time - shift, one shift for the whole LIVE, so after a gap they are
+// NOT the log's seconds, and a picture placed at "log second + the gap" shows the next round.
+
+/** wall clock minus media time at media second m (hls = playlist() of livecenter.js) */
+export function driftAt(hls, m) {
+    let c = 0;
+    for (const s of hls.segments) {
+        if (m < c + s.dur) return (s.at - hls.start) - c;
+        c += s.dur;
+    }
+    const l = hls.segments[hls.segments.length - 1];
+    return (l.at - hls.start) - (c - l.dur);
+}
+
+/**
+ * The drift the shift was measured at: of the levels that hold for STABLE s or more, the one for which the two clocks agree best
+ * (epoch - hls.start = shift + that drift, up to the difference of the engine's and TikTok's clocks).
+ */
+const STABLE = 600;
+export function shiftDrift(hls, shift, epoch) {
+    const levels = [];
+    let from = null, c = 0;
+    for (const s of hls.segments) {
+        const d = (s.at - hls.start) - c;
+        if (from === null || Math.abs(d - from.d) > 8) levels.push(from = { d, len: 0 });
+        from.len += s.dur;
+        c += s.dur;
+    }
+    const target = epoch - hls.start - shift, stable = levels.filter((l) => l.len >= STABLE);
+    return (stable.length ? stable : levels.slice(0, 1)).reduce((a, l) => (Math.abs(l.d - target) < Math.abs(a.d - target) ? l : a)).d;
+}
+
+/**
+ * The LIVE log's clock on the recording: {liveStart: unix time (playlist's clock) of the log's second 0, words: the host's words
+ * re-timed to the log's seconds}. The log runs on a real clock, so liveStart is one number for the whole LIVE; the words move by the
+ * gaps passed before them.
+ */
+export function alignRecording(hls, words, shift, epoch) {
+    const base = shiftDrift(hls, shift, epoch);
+    const at = (t) => Math.round((t + driftAt(hls, t + shift) - base) * 100) / 100;
+    return { liveStart: hls.start + shift + base, words: words.map((w) => [at(w[0]), at(w[1]), w[2]]) };
+}
+
 /** the zone of a phrase, for the list: before the finale, the finale (last seconds before the win), after the round */
 export const zoneOf = (from, t1) => (from < t1 - APPROACH ? 'before' : from < t1 + TAIL ? 'finale' : 'after');
 
