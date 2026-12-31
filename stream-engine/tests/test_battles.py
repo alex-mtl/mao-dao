@@ -126,6 +126,41 @@ class TrackerTest(unittest.TestCase):
         b = again.snapshot()["recent"][0]
         self.assertEqual((b["result"], b["ours"], b["theirs"], b["rival"]), ("loss", 300, 500, "Host"))
 
+    def test_updates_after_the_end_do_not_open_the_battle_again(self):
+        self.t.on_battle(open_info(bid=1))
+        self.t.on_battle(finish(bid=1))
+        self.t.on_armies(armies(bid=1, mine=500, theirs=300))     # the punishment phase
+        self.assertIsNone(self.t.current)
+        self.t.on_battle(open_info(bid=2))
+        self.t.on_armies(armies(bid=1, mine=500, theirs=300))     # late: the new battle is not touched
+        self.t.on_battle(finish(bid=1))
+        self.assertEqual((self.t.current["id"], self.t.current["round"]), (2, 2))
+        self.assertEqual(self.t.snapshot()["totals"]["battles"], 1)
+
+    def test_an_unfinished_battle_goes_on_as_one_record(self):
+        self.t.on_battle(open_info())
+        self.t.note("likes", 5)
+        self.clock.t += 700
+        self.t.tick()
+        self.t.on_armies(armies(mine=50, theirs=10))
+        self.t.on_battle(finish())
+        snap = self.t.snapshot()
+        self.assertEqual((snap["totals"]["battles"], snap["totals"]["win"]), (1, 1))
+        self.assertEqual((snap["recent"][0]["round"], snap["recent"][0]["during"]), (1, {"likes": 5}))
+
+    def test_duplicates_in_the_journal_are_counted_once(self):
+        def row(bid, result, score, round_, mid=None):
+            return {"id": bid, "channel": "7", "round": round_, "t0": 1000.0 * bid, "t1": 1000.0 * bid + 300,
+                    "mid": mid, "result": result, "known": True, "ours": score, "theirs": 0,
+                    "sides": [{"id": HOST, "score": score, "host": True}]}
+        with open(self.path, "w", encoding="utf-8") as f:
+            for r in (row(1, "win", 40, 1), row(1, "unfinished", 40, 2, True), row(2, "loss", 9, 3)):
+                f.write(json.dumps(r) + "\n")
+        t = BattleTracker(self.path, clock=self.clock)
+        snap = t.snapshot()
+        self.assertEqual((snap["totals"]["battles"], snap["totals"]["points_for"]), (2, 49))
+        self.assertEqual([(b["result"], b["round"]) for b in reversed(snap["recent"])], [("win", 1), ("loss", 2)])
+
     def test_journal_survives_restart(self):
         self.t.on_battle(open_info())
         self.t.on_battle(finish())

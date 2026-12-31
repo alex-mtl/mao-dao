@@ -37,6 +37,7 @@ class BattleTracker:
 
     # ---- persistence ----
     def _load(self):
+        rows = []
         try:
             with open(self.path, encoding="utf-8") as f:
                 for line in f:
@@ -45,14 +46,51 @@ class BattleTracker:
                     except ValueError:
                         continue
                     self._recognise(b)
-                    self.done.append(b)
-                    ch = str(b.get("channel") or "")
-                    if ch:
-                        self.last_channel[ch] = {"n": b.get("round") or 1, "t": b.get("t1") or b.get("t0") or 0}
+                    rows.append(b)
         except FileNotFoundError:
             pass
         except Exception as e:
             print(f"[battles] can't read the journal: {type(e).__name__}: {e}")
+        for b in self._unique(rows):
+            self.done.append(b)
+            ch = str(b.get("channel") or "")
+            if ch:
+                self.last_channel[ch] = {"n": b.get("round") or 1, "t": b.get("t1") or b.get("t0") or 0}
+
+    def _unique(self, rows):
+        """one record per battle id: the journal may hold a battle several times (an update after its end used to open
+        it again). The fullest copy wins; the rounds of a channel are numbered anew. The file stays as it is."""
+        def fullness(b):
+            return (b.get("result") != "unfinished", sum(s.get("score") or 0 for s in b.get("sides") or []),
+                    not b.get("mid"))
+
+        best = {}                                    # in the order the battles first appeared
+        for i, b in enumerate(rows):
+            key = b.get("id") or f"line {i}"
+            if key not in best or fullness(b) > fullness(best[key]):
+                best[key] = b
+        series = {}                                  # channel -> (battles so far, the last one's end)
+        for b in best.values():
+            ch = str(b.get("channel") or "")
+            if not ch:
+                continue
+            n, end = series.get(ch, (0, 0))
+            n = n + 1 if n and (b.get("t0") or 0) - end < SERIES_GAP_SEC else 1
+            b["round"] = n
+            series[ch] = (n, b.get("t1") or b.get("t0") or 0)
+        return list(best.values())
+
+    def _recorded(self, bid):
+        """the finished record of this battle, if there is one"""
+        return next((b for b in reversed(self.done) if bid and b.get("id") == bid), None)
+
+    def _over(self, bid):
+        """a late update of a battle that has ended (the punishment phase still reports scores): nothing to do.
+        One closed as unfinished is not over - it goes on if TikTok reports it again."""
+        if self._same(bid) and self.current:
+            return False
+        b = self._recorded(bid)
+        return bool(b) and b.get("result") != "unfinished"
 
     def _recognise(self, b):
         """a journal line written while the host's side was unknown: find it now (in memory, the file stays)"""
@@ -85,6 +123,8 @@ class BattleTracker:
     def on_battle(self, info):
         action, status = info.get("action", ""), info.get("status", "")
         bid = info.get("battle_id") or 0
+        if self._over(bid):
+            return
         if action == "OPEN" or (status == "BATTLE_STARTED" and action in ("", "LINK_MIC_BATTLE_BATTLE_ACTION_UNKNOWN")):
             self._begin(info)
         elif action in ("INVITE", "ACCEPT"):
@@ -108,6 +148,8 @@ class BattleTracker:
 
     def on_armies(self, info):
         bid = info.get("battle_id") or 0
+        if self._over(bid):
+            return
         if not self._same(bid):
             if self.current:
                 self._finish("unfinished")
@@ -156,6 +198,16 @@ class BattleTracker:
                         "duration": info.get("duration") or 0, "extra": info.get("extra_sec") or 0,
                         "type": info.get("type") or "", "mid": mid or None, "sides": {}, "line": [], "support": {},
                         "during": {}, "result": "", "seen": now, "ended": None, "cut": None, "_last": 0}
+        old = self._recorded(info.get("battle_id"))
+        if old:                                     # it was closed as unfinished and goes on: the same record
+            self.done.remove(old)
+            n = old.get("round") or 1
+            self.current.update(round=n, t0=old.get("t0") or self.current["t0"], during=dict(old.get("during") or {}),
+                                mid=old.get("mid"), line=list(old.get("line") or []),
+                                sides={s["id"]: {k: v for k, v in s.items() if k not in ("id", "host")}
+                                       for s in old.get("sides") or []},
+                                support={a: {p["id"]: {"name": p.get("name", ""), "score": p["score"]} for p in people}
+                                         for a, people in (old.get("support") or {}).items()})
         if ch:
             self.last_channel[ch] = {"n": n, "t": now}
         print(f"[battle] #{self.current['id']} round {n} of channel {ch or '?'}" + (" (joined midway)" if mid else ""))
