@@ -89,7 +89,8 @@ class Hub:
         self.recent = OrderedDict((u["id"], {k: u.get(k, "") for k in ("name", "avatar", "t", "big")})
                                   for u in s.get("viewers") or [] if u.get("id"))   # this stream's viewers, latest last
         self.live = LiveLog(store.path("lives"))   # this LIVE's rounds, winners, planes... for clips
-        self.battles = BattleTracker(store.path("battles.jsonl"), self.live)   # the host's battles and their rounds
+        self.battles = BattleTracker(store.path("battles.jsonl"), self.live,    # the host's battles and their rounds
+                                     host_handle=lambda: self.username)
         self.stats = ListenStats(store)            # counters and tops of this LIVE (Listen mode, every mode collects)
         # the cake show's clock (reactions/cake.py): the server fires the crackers, the pages draw
         self.cakes = CakeShows(self._feed, lambda kind, **f: self.live.write(kind, **f))

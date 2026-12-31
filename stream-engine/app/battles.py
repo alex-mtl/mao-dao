@@ -24,11 +24,12 @@ RESULT = {"WIN": "win", "LOSE": "loss", "DRAW": "draw"}
 
 
 class BattleTracker:
-    def __init__(self, path, live=None, clock=time.time):
+    def __init__(self, path, live=None, clock=time.time, host_handle=lambda: ""):
         self.path = path
+        self.host_handle = host_handle           # -> the room's @username: the surest sign of the host's side
         self.live = live                         # LiveLog: finished battles are written there as well
         self.clock = clock
-        self.host_uid = ""                       # the host's numeric TikTok id (known at connect)
+        self.host_uid = ""                       # the host's numeric TikTok id (learnt from the sides' @names)
         self.current = None
         self.last_channel = {}                   # channel_id -> {"n": battles so far, "t": last battle's time}
         self.done = deque(maxlen=MEMORY)         # finished battles' summaries, oldest first
@@ -43,6 +44,7 @@ class BattleTracker:
                         b = json.loads(line)
                     except ValueError:
                         continue
+                    self._recognise(b)
                     self.done.append(b)
                     ch = str(b.get("channel") or "")
                     if ch:
@@ -51,6 +53,22 @@ class BattleTracker:
             pass
         except Exception as e:
             print(f"[battles] can't read the journal: {type(e).__name__}: {e}")
+
+    def _recognise(self, b):
+        """a journal line written while the host's side was unknown: find it now (in memory, the file stays)"""
+        if b.get("known"):
+            return
+        sides = {s.get("id"): s for s in b.get("sides") or []}
+        ours = self._ours(sides)
+        if not ours:
+            return
+        foes = [s for a, s in sides.items() if a != ours]
+        rival = max(foes, key=lambda s: s.get("score") or 0) if foes else {}
+        b.update(known=True, ours=sides[ours].get("score") or 0, theirs=rival.get("score") or 0,
+                 rival=rival.get("name") or rival.get("handle") or "",
+                 sides=[{**s, "host": a == ours} for a, s in sides.items()])
+        if b.get("result") != "unfinished":
+            b["result"] = self._outcome(sides, ours)
 
     def _append(self, summary):
         try:
@@ -178,8 +196,24 @@ class BattleTracker:
 
     def _ours(self, sides):
         """the host's side id; with an unknown host and two sides, none (the monitor shows A / B)"""
+        handle = (self.host_handle() or "").lower()
+        for aid, s in sides.items():
+            if handle and (s.get("handle") or "").lower() == handle:
+                self.host_uid = aid                   # kept for a battle joined midway (no @names there)
+                return aid
         if self.host_uid and self.host_uid in sides:
             return self.host_uid
+        return ""
+
+    def _outcome(self, sides, ours):
+        """TikTok's own result of our side, else by points ('' for no points at all)"""
+        result = sides[ours].get("result", "")
+        if result:
+            return result
+        foes = [s.get("score") or 0 for a, s in sides.items() if a != ours]
+        mine = sides[ours].get("score") or 0
+        if foes and (mine or max(foes)):
+            return "win" if mine > max(foes) else "loss" if mine < max(foes) else "draw"
         return ""
 
     def _finish(self, why=""):
@@ -191,12 +225,7 @@ class BattleTracker:
         ours = self._ours(c["sides"])
         outcome = why
         if ours and not why:
-            outcome = c["sides"][ours].get("result", "")
-            if not outcome:                                   # no result event: by points
-                foes = [s["score"] for a, s in c["sides"].items() if a != ours]
-                mine = c["sides"][ours]["score"]
-                if foes and (mine or max(foes)):
-                    outcome = "win" if mine > max(foes) else "loss" if mine < max(foes) else "draw"
+            outcome = self._outcome(c["sides"], ours)
         c["result"] = outcome or why or ""
         summary = self.summary(c, ours)
         summary["support"] = {a: sorted(({"id": i, **p} for i, p in box.items()), key=lambda p: -p["score"])[:SUPPORTERS_KEPT]

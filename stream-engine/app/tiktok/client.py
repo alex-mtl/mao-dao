@@ -182,8 +182,8 @@ class TikTokConnector:
             try:                                          # the host's numeric id: their chat (no @id) is the host's
                 owner = (getattr(client, "room_info", None) or {}).get("owner") or {}
                 oid = str(owner.get("id_str") or owner.get("id") or "")
-                hub.set_host_uid(oid)                     # which side of a battle is the host's
                 if oid:
+                    hub.set_host_uid(oid)                 # never wipe the id the battles have learnt
                     identities().resolve(Viewer(self.username, self.username, uid=oid))
             except Exception as e:
                 print(f"[tiktok] host id unknown: {type(e).__name__}")

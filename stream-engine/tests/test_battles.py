@@ -108,6 +108,24 @@ class TrackerTest(unittest.TestCase):
         b = self.t.snapshot()["recent"][0]
         self.assertEqual((b["result"], b["known"]), ("", False))
 
+    def test_host_is_found_by_the_rooms_username(self):
+        t = BattleTracker(self.path, clock=self.clock, host_handle=lambda: "host")
+        t.on_battle(open_info())
+        t.on_armies(armies(mine=5, theirs=1))
+        t.on_battle(finish())
+        b = t.snapshot()["recent"][0]
+        self.assertEqual((b["result"], b["known"], b["ours"], b["rival"], t.host_uid), ("win", True, 500, "Rival", HOST))
+        t.on_armies(armies(bid=2, mine=7, theirs=9))         # joined midway: no @names, the learnt id works
+        self.assertEqual(t.snapshot()["current"]["ours"], 7)
+
+    def test_old_journal_lines_get_their_side_on_load(self):
+        self.t.set_host("")
+        self.t.on_battle(open_info())
+        self.t.on_battle(finish())
+        again = BattleTracker(self.path, clock=self.clock, host_handle=lambda: "rival")
+        b = again.snapshot()["recent"][0]
+        self.assertEqual((b["result"], b["ours"], b["theirs"], b["rival"]), ("loss", 300, 500, "Host"))
+
     def test_journal_survives_restart(self):
         self.t.on_battle(open_info())
         self.t.on_battle(finish())
