@@ -17,6 +17,7 @@ STALE_SEC = 600                 # a battle nobody reports on for this long is cl
 AFTER_END_SEC = 20              # the final score came but no "finish" event: close it after this
 SERIES_GAP_SEC = 1800           # battles of one channel further apart than this are another series
 SUPPORTERS_KEPT = 10
+OVERTIME_SEC = 15               # past its length with no end reported, a battle stops counting as "on"
 MEMORY = 2000                   # finished battles kept in memory (the file keeps all)
 DURING = ("comments", "likes", "gifts", "coins", "follows", "subs", "joins")
 
@@ -163,6 +164,29 @@ class BattleTracker:
         if self.current and kind in DURING:
             d = self.current["during"]
             d[kind] = d.get(kind, 0) + n
+
+    # ---- for the game's battle mode ----
+    def on(self):
+        """is the fight going on right now (not the punishment phase after it, not a battle we lost track of)"""
+        c = self.current
+        if not c or c.get("ended"):
+            return False
+        return not c["duration"] or self.clock() < c["t0"] + c["duration"] + c["extra"] + OVERTIME_SEC
+
+    def gave(self, uid):
+        """a viewer sent the host a paid gift during the battle"""
+        if self.current and uid:
+            self.current.setdefault("gifted", set()).add(uid)
+
+    def helped(self, uid):
+        """has this viewer (numeric id) brought the host's side at least a point in the current battle"""
+        c = self.current
+        if not c or not uid:
+            return False
+        if uid in c.get("gifted", ()):
+            return True
+        ours = self._ours(c["sides"])               # unknown side: a supporter of either counts
+        return any(uid in box for aid, box in c["support"].items() if not ours or aid == ours)
 
     def tick(self):
         c = self.current

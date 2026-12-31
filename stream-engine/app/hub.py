@@ -303,8 +303,18 @@ class Hub:
         self.cakes.comment(v.name, text)              # "огонь" fires a cracker of the cake show playing
         if self.tg and self.tg.on_comment(v, text):  # "настроить связь" / a Telegram key: not a guess
             return
+        if self._muted_by_battle(v):
+            print(f"[battle] muted (not in the team, no points yet) {v.name}: {text[:50]!r}")
+            return
         self.game.on_comment(v, text, ts)
         self._save_if_needed()
+
+    def _muted_by_battle(self, v: Viewer):
+        """Guess the Word's battle mode: while a TikTok battle is on, the chat of those outside the team (fan club
+        level 1+) does not reach the game until they bring the battle a point."""
+        if not getattr(self.game, "battle_mode", False) or not self.battles.on():
+            return False
+        return not (v.fan >= 1 or v.id.lower() == self.username or self.battles.helped(v.uid))
 
     def emote(self, v: Viewer, emotes, ts=None):
         """Club emotes sent in the chat with no text: [(emote id, image url)]. Each is remembered for the room page;
@@ -373,6 +383,8 @@ class Hub:
             self.stats.gift(v, gift, count, coins)
             self.battles.note("gifts", count)
             self.battles.note("coins", (coins or 0) * count)
+            if coins:
+                self.battles.gave(v.uid)              # a paid gift is points at once, before TikTok's list says so
         if not repeat:
             self._feed(type="gift", name=v.name, avatar=v.avatar, gift=gift, count=count, to=to)
         self._journal_gift(v, gift, count, to)

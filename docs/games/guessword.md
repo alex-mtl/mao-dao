@@ -208,6 +208,14 @@ Engine game `quiz` (`stream-engine/app/games/quiz/`, page `app/web/quiz/`). Mock
   `stream-engine/tests/test_quiz.py`, `tests/Feature/Guessword/QuizBankTest.php`.
 
 
+## TikTok battle mode (since 2026-12-31)
+
+Guess the Word setting "Режим баттла" (`battle_mode`, panel tab "Игра", off by default). While a TikTok battle is on
+(`BattleTracker.on()`: from its start to the finish, not the punishment phase), chat messages reach the game only from
+the team (fan club level 1+), the host, and viewers who have brought the host's side a point in this battle: listed
+among its supporters by `LinkMicArmiesEvent`, or sent the host a paid gift. The rest are dropped silently
+(`Hub._muted_by_battle`). Limit: TikTok's supporter list is a top list, a tapper may be missing from it.
+
 ## Listen mode — "прослушка" (since 2026-11-11)
 
 For a LIVE the streamer runs **from the phone**: the library only listens (the same TikTok connection as the games)
@@ -224,7 +232,8 @@ and records; nothing is drawn or played on the stream. Engine game `listen` (`ap
   the sides and the result, `LinkMicArmiesEvent` the score of each side and its top gifters during the battle. A
   battle has an id; the battles of one **match channel** (`channel_id`) are the rounds ("подраунды") of one match, the
   n-th battle of a channel = round n (a gap of 30 min starts a new series); extra time is a flag. The host's own side is
-  found by the numeric id from the connect (`set_host_uid`); with an unknown host nothing is declared won or lost.
+  found by the room's @username among the sides (its numeric id is learnt from that); with an unknown host nothing is
+  declared won or lost.
   Comments / likes / gifts / follows / subs during a battle are summed into it. A battle nobody reports on for 10 min is
   closed as "unfinished"; joining midway starts it from the first score update (`mid`).
   **Assumption to check on a real battle:** that rounds really come as separate battle ids in one channel — the raw

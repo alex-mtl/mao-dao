@@ -455,6 +455,9 @@ return [
     'opt_follow_2' => 'Team only',
     'opt_fan_min' => 'Team from level',
     'opt_fan_min_v' => ':n+',
+    'opt_battle_mode' => 'Battle mode',
+    'opt_battle_mode_0' => 'Off',
+    'opt_battle_mode_1' => 'On',
 
     // stream archive and the browser-built digest (Pages/Guessword/Archive.jsx)
     'archive_title' => 'Stream archive',

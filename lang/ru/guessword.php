@@ -455,6 +455,9 @@ return [
     'opt_follow_2' => 'Только команда',
     'opt_fan_min' => 'Команда с уровня',
     'opt_fan_min_v' => ':n+',
+    'opt_battle_mode' => 'Режим баттла',
+    'opt_battle_mode_0' => 'Выкл',
+    'opt_battle_mode_1' => 'Вкл',
 
     // stream archive and the browser-built digest (Pages/Guessword/Archive.jsx)
     'archive_title' => 'Архив эфиров',

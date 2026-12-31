@@ -455,6 +455,9 @@ return [
     'opt_follow_2' => 'Équipe seulement',
     'opt_fan_min' => 'Équipe dès le niveau',
     'opt_fan_min_v' => ':n+',
+    'opt_battle_mode' => 'Mode battle',
+    'opt_battle_mode_0' => 'Non',
+    'opt_battle_mode_1' => 'Oui',
 
     // stream archive and the browser-built digest (Pages/Guessword/Archive.jsx)
     'archive_title' => 'Archives des lives',

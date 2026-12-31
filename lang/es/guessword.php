@@ -455,6 +455,9 @@ return [
     'opt_follow_2' => 'Solo el equipo',
     'opt_fan_min' => 'Equipo desde el nivel',
     'opt_fan_min_v' => ':n+',
+    'opt_battle_mode' => 'Modo batalla',
+    'opt_battle_mode_0' => 'No',
+    'opt_battle_mode_1' => 'Sí',
 
     // stream archive and the browser-built digest (Pages/Guessword/Archive.jsx)
     'archive_title' => 'Archivo de directos',

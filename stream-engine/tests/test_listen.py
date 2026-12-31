@@ -77,6 +77,37 @@ class ListenHubTest(unittest.TestCase):
         with open(h.store.path("battles.jsonl"), encoding="utf-8") as f:
             self.assertEqual(len(f.readlines()), 1)
 
+    def test_battle_mode_lets_in_the_team_and_those_who_brought_points(self):
+        h = self.hub
+        h.new_live("9004")
+        h.set_host_uid(HOST)
+        heard = []
+        h.game.on_comment = lambda v, text, ts=None: heard.append(v.id)
+        fan = Viewer("fan", "Fan", "", 1, 1, "f")
+        tapper = Viewer("tap", "Tap", "", 1, 0, "u1")        # "u1" is the supporter in armies()
+        giver = Viewer("giver", "Giver", "", 1, 0, "g")
+        other = Viewer("other", "Other", "", 1, 0, "o")
+
+        def say():
+            heard.clear()
+            for v in (fan, tapper, giver, other):
+                h.comment(v, "кот")
+            return heard[:]
+
+        h.game.battle_mode = True
+        self.assertEqual(say(), ["fan", "tap", "giver", "other"])      # no battle
+        start = int(h.battles.clock() * 1000)
+        h.battle(open_info(start=start))
+        self.assertEqual(say(), ["fan"])
+        h.battle(armies(mine=3))
+        h.gift(giver, "Rose", 1, coins=1)
+        self.assertEqual(say(), ["fan", "tap", "giver"])
+        h.game.battle_mode = False
+        self.assertEqual(say(), ["fan", "tap", "giver", "other"])
+        h.game.battle_mode = True
+        h.battle(finish())
+        self.assertEqual(say(), ["fan", "tap", "giver", "other"])
+
     def test_a_new_live_resets_the_counters(self):
         h = self.hub
         h.new_live("9001")

@@ -145,7 +145,8 @@ class GuessGame(BaseGame):
                "chroma_top": [25, 30, 32, 33, 35, 40, 45, 50],   # height of that green zone, % of the frame
                "frame": [16, 19.5, 20],            # frame 9:16 / 9:19.5 (phones) / 9:20
                "chat_zone": [0, 10, 15, 20, 25, 30, 35],  # % of the frame kept free at the bottom: the stream chat stays readable
-               "row_anim": [0, 0.1, 0.2, 0.5]}           # a new table row slides in this fast when the chat is busy (s)
+               "row_anim": [0, 0.1, 0.2, 0.5],           # a new table row slides in this fast when the chat is busy (s)
+               "battle_mode": [0, 1]}          # during a TikTok battle only the team and those who brought points play
     # what the overlay shows besides the game (the panel's "On screen" tab, changed live during a stream):
     # key -> (default, choices). Modes: always / periodic (every N min for N s) / carousel (the tops in turn) / never
     SCREEN = {
@@ -189,6 +190,7 @@ class GuessGame(BaseGame):
         self.round_sec = config.ROUND_DURATION
         self.follow_required = config.FOLLOW_REQUIRED    # only followers can play (menu setting)
         self.fans_only, self.fan_min = False, 1          # only the host's team, from this level (menu setting)
+        self.battle_mode = False                         # TikTok battle mode (menu setting; the hub mutes)
         self.fans_note_t = {}                            # viewer id -> last "only the team plays" reminder
         self.follow_grace = int(config.FOLLOW_GRACE_SEC)
         self.level = self.round_level = 2            # dictionary level, from the next round
@@ -940,6 +942,8 @@ class GuessGame(BaseGame):
         elif key == "follow":                            # 2 the team only, 1 followers only, 0 all
             self.fans_only = int(value) == 2
             self.follow_required = int(value) >= 1
+        elif key == "battle_mode":
+            self.battle_mode = bool(value)
         elif key == "fan_min":
             self.fan_min = int(value)
         elif key == "grace":
@@ -965,7 +969,7 @@ class GuessGame(BaseGame):
     def get_options(self):
         return {"pause": self.pause_sec, "round_min": self.round_sec // 60,
                 "follow": 2 if self.fans_only else int(self.follow_required), "grace": int(self.follow_grace),
-                "fan_min": self.fan_min,
+                "fan_min": self.fan_min, "battle_mode": int(self.battle_mode),
                 "level": self.level, "hint_cd": self.hint_cd,
                 "chroma": int(self.chroma), "chroma_top": self.chroma_top, "frame": self.frame, "chat_zone": self.chat_zone,
                 "row_anim": self.row_anim, **self.screen}

@@ -358,6 +358,10 @@ export default function SettingsPanel({ s, mode, setMode, footer, bonusesUrl }) 
                                              onChange={(v) => s.set('guess', 'fan_min', v)} />
                                     </Field>
                                 )}
+                                <Field label={t('guessword.opt_battle_mode')}>
+                                    <Seg value={g.battle_mode} options={s.choices('guess', 'battle_mode')} label={(n) => t('guessword.opt_battle_mode_' + n)}
+                                         onChange={(v) => s.set('guess', 'battle_mode', v)} />
+                                </Field>
                             </div>
                         </div>
                     </>
