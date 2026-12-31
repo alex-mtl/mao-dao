@@ -912,7 +912,9 @@
     const chip = $('roundChip');
     chip.textContent = t('g.round', { n: s.roundId }) + (s.roundType === 'speed' ? t('g.speed') : '');
     chip.classList.toggle('speed', s.roundType === 'speed');
-    $('playersChip').textContent = '👥 ' + s.stats.players;
+    // battle mode: the players' chip says who can play while a TikTok battle is on
+    $('playersChip').textContent = s.battleGate ? t('g.battle') : '👥 ' + s.stats.players;
+    $('playersChip').classList.toggle('battle', !!s.battleGate);
     renderDifficulty(s.difficulty);
     fitText($('secretWord'), s.secretWord || '? ? ?');
     $('subs').hidden = !s.subscribersOnly;

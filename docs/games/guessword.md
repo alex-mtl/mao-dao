@@ -213,8 +213,8 @@ Engine game `quiz` (`stream-engine/app/games/quiz/`, page `app/web/quiz/`). Mock
 Guess the Word setting "Режим баттла" (`battle_mode`, panel tab "Игра", off by default). While a TikTok battle is on
 (`BattleTracker.on()`: from its start to the finish, not the punishment phase), chat messages reach the game only from
 the team (fan club level 1+), the host, and viewers who have brought the host's side a point in this battle: listed
-among its supporters by `LinkMicArmiesEvent`, or sent the host a paid gift. The rest are dropped silently
-(`Hub._muted_by_battle`). Limit: TikTok's supporter list is a top list, a tapper may be missing from it.
+among its supporters by `LinkMicArmiesEvent`, or sent the host a paid gift. The rest are dropped
+(`Hub._muted_by_battle`). Meanwhile the overlay's players chip reads "⚔️ фаны и +1" (`state.battleGate`). Limit: TikTok's supporter list is a top list, a tapper may be missing from it.
 
 ## Listen mode — "прослушка" (since 2026-11-11)
 

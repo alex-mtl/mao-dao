@@ -91,6 +91,7 @@ class Hub:
         self.live = LiveLog(store.path("lives"))   # this LIVE's rounds, winners, planes... for clips
         self.battles = BattleTracker(store.path("battles.jsonl"), self.live,    # the host's battles and their rounds
                                      host_handle=lambda: self.username)
+        self.battle_gate_sent = False
         self.stats = ListenStats(store)            # counters and tops of this LIVE (Listen mode, every mode collects)
         # the cake show's clock (reactions/cake.py): the server fires the crackers, the pages draw
         self.cakes = CakeShows(self._feed, lambda kind, **f: self.live.write(kind, **f))
@@ -559,6 +560,10 @@ class Hub:
         print(f"[reward] {v.name}: {attr} -> {action}")
 
     # ---- state for overlays ----
+    def _battle_gate(self, g):
+        """is the battle mode holding the chat back right now (the overlay says so)"""
+        return bool(getattr(g, "battle_mode", False)) and self.battles.on()
+
     def message(self, name, since=None, feed_since=None):
         g = self.games[name]
         return {"active": self.active, "game": name, "seq": g.seq, "now": time.time(),
@@ -572,7 +577,7 @@ class Hub:
                 "voiceVolume": self.global_settings.get("VOICE_VOLUME"), "fxVolume": self.global_settings.get("FX_VOLUME"),
                 "events": g.events_since(since) if since is not None else [],
                 "balloons": self.balloons.snapshot(),
-                "state": g.snapshot()}
+                "state": {**g.snapshot(), "battleGate": self._battle_gate(g)}}
 
     # ---- background loops ----
     async def ticker(self):
@@ -583,6 +588,9 @@ class Hub:
                 self.balloons.tick(time.time())
                 self.cakes.tick(time.time())
                 self.battles.tick()
+                gate = self._battle_gate(self.game)
+                if gate != self.battle_gate_sent:     # a battle started or ended: the overlay's sign
+                    self.battle_gate_sent, self.game.dirty = gate, True
             except Exception as e:
                 print("[hub] tick error:", type(e).__name__, e)
             await asyncio.sleep(0.25)

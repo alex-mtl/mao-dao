@@ -164,6 +164,7 @@ html.chroma #diffScale { margin-top: calc(var(--u) * .8); height: calc(var(--u) 
              box-shadow: 0 0 1em var(--magenta); transition: width .5s; }
 
 /* ---- secret ---- */
+#playersChip.battle { border-color: var(--orange); color: var(--orange); box-shadow: 0 0 calc(var(--u) * 1.5) var(--orange); }
 #secret { text-align: center; padding: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 2.5); }
 #secret .label { font: 800 calc(var(--u) * 3) var(--font-display); color: var(--muted); letter-spacing: .3em; }
 #secretWord { font: 900 calc(var(--u) * 11)/1.15 var(--font-display); letter-spacing: .12em; margin: .1em 0; }
