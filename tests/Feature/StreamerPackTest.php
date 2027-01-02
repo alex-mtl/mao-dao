@@ -5,7 +5,10 @@ use App\Models\UserProduct;
 use App\Services\Capabilities;
 use App\Services\StreamerPack;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 
+// a grant without a date runs to StreamerPack::DEFAULT_UNTIL, so these tests live before it
+beforeEach(fn () => Carbon::setTestNow('2026-12-01 12:00:00'));
 afterEach(fn () => Carbon::setTestNow());
 
 it('grants and revokes the pack from the console, keeping every grant as history', function () {
@@ -33,13 +36,30 @@ it('grants and revokes the pack from the console, keeping every grant as history
 
 it('ends the pack on its expiry date', function () {
     $user = User::factory()->create();
-    app(StreamerPack::class)->grantUser($user, Carbon::parse('2026-12-31 23:59:59'));
+    withPack($user);
 
-    Carbon::setTestNow('2026-12-31 23:00:00');
+    Carbon::setTestNow(now()->addWeek()->subHour());
     expect(app(StreamerPack::class)->hasUser($user))->toBeTrue();
 
-    Carbon::setTestNow('2027-01-01 00:00:01');
+    Carbon::setTestNow(now()->addHours(2));
     expect(app(StreamerPack::class)->hasUser($user))->toBeFalse();
+});
+
+it('opens the streamer pages with an active pack and refuses them without one', function () {
+    $this->withoutVite();
+    config(['guessword.engine_url' => 'http://engine.test', 'guessword.engine_secret' => 's3cret']);
+    Http::fake(['engine.test/*' => Http::response(['rooms' => [], 'lives' => []])]);
+    $pages = ['/guessword/room', '/guessword/archive', '/guessword/room/bonuses'];
+
+    $plain = User::factory()->create();
+    foreach ([...$pages, '/guessword/archive/rounds/x'] as $page) {
+        $this->actingAs($plain)->get($page)->assertForbidden();
+    }
+
+    $streamer = withPack(User::factory()->create());
+    foreach ($pages as $page) {
+        $this->actingAs($streamer)->get($page)->assertOk();
+    }
 });
 
 it('refuses an unknown user and finds one by nickname, refusing an ambiguous one', function () {

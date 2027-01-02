@@ -5,6 +5,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\ClientAccounts;
 use App\Services\StreamerPack;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -25,6 +26,7 @@ function clientAdmin(): User
 }
 
 it('lets only a super admin create a client and issue its key, shown once', function () {
+    Carbon::setTestNow('2026-12-01 12:00:00'); // the site grants the pack until StreamerPack::DEFAULT_UNTIL
     $this->actingAs(User::factory()->create())->get('/guessword/clients')->assertForbidden();
 
     $admin = clientAdmin();
@@ -51,7 +53,8 @@ it('lets only a super admin create a client and issue its key, shown once', func
 });
 
 it('signs the app in with the key, once per code, and gives the overlay link', function () {
-    $client = app(ClientAccounts::class)->create('Two', true);
+    $client = app(ClientAccounts::class)->create('Two', false);
+    withPack($client);
     $key = app(ClientAccounts::class)->issueKey($client);
 
     $this->postJson('/guessword/client/api/session', ['key' => 'MD-WRONG-KEY'])->assertUnauthorized();
@@ -84,6 +87,7 @@ it('signs the app in with the key, once per code, and gives the overlay link', f
 });
 
 it('refuses the key without the streamer pack and after a new key or a revoke', function () {
+    Carbon::setTestNow('2026-12-01 12:00:00'); // the admin's switch grants until StreamerPack::DEFAULT_UNTIL
     $clients = app(ClientAccounts::class);
     $client = $clients->create('Three', false);
     $old = $clients->issueKey($client);
@@ -101,7 +105,8 @@ it('refuses the key without the streamer pack and after a new key or a revoke', 
 });
 
 it('keeps a client account inside its room and asks for the Euler key before a start', function () {
-    $client = app(ClientAccounts::class)->create('Four', true);
+    $client = app(ClientAccounts::class)->create('Four', false);
+    withPack($client);
 
     $this->actingAs($client)->get('/profile')->assertRedirect('/guessword/room');
     $this->get('/quiz')->assertRedirect('/guessword/room');
