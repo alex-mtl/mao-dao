@@ -76,6 +76,20 @@ it('lists the streamer\'s lives with counts, champion and activity bins', functi
         ->where('lives.0.bins.0', ['w' => 1, 'b' => 6, 'p' => 0, 'c' => 0]));
 });
 
+it('gives equal results one podium place and the next result the next place', function () {
+    $lines = [];
+    foreach (['a' => 4, 'b' => 3, 'c' => 3, 'd' => 2, 'e' => 2, 'f' => 1] as $uid => $wins) {
+        for ($i = 0; $i < $wins; $i++) {
+            $lines[] = json_encode(['s' => (float) count($lines), 'type' => 'winner', 'user' => ['uid' => $uid, 'id' => $uid, 'name' => $uid]]);
+        }
+    }
+
+    $podiums = app(App\Games\Guessword\Services\LiveArchive::class)->parse(implode("\n", $lines))['summary']['podiums'];
+
+    expect(array_column($podiums['wins'], 'id'))->toBe(['a', 'b', 'c', 'd', 'e'])
+        ->and($podiums['planes'])->toBe([]);
+});
+
 it('gives the digest only its event types, users cut to uid / id / name', function () {
     fakeEngine();
     $user = withPack(User::factory()->create(['email' => 'streamer@example.com']));

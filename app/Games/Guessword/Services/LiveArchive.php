@@ -66,8 +66,8 @@ class LiveArchive
     {
         $source = $live['journal'] ? 'journal' : 'live';
 
-        // v6: + podiums; v5: the LIVE ends at a 30 min silence (bump when the summary or the events change)
-        return Cache::remember("guessword:v5:{$source}:{$room->engineId()}:{$live['file']}:{$live['size']}", now()->addDays(30),
+        // v6: podium places by result; v5: + podiums, the LIVE ends at a 30 min silence (bump when the summary or the events change)
+        return Cache::remember("guessword:v6:{$source}:{$room->engineId()}:{$live['file']}:{$live['size']}", now()->addDays(30),
             fn () => $this->parse($live['journal']
                 ? (string) file_get_contents(self::journalDir($room->engineId()).'/'.$live['file'])
                 : $this->engine->live($room, $live['file'])));
@@ -111,13 +111,16 @@ class LiveArchive
         return $this->ranked($items)[0] ?? null;
     }
 
-    /** Places 1-3 of [{user, n}] (see ranked); a tie shares the place, so a podium can hold more than three */
+    /**
+     * Places 1-3 of [{user, n}] (see ranked): equal results share a place and the next result takes the next one
+     * (7, 6, 6, 3 = 1st, 2nd, 2nd, 3rd), as on the digest's cover (Digest/cover.js), so a podium can hold more than three
+     */
     private function podium(array $items): array
     {
         $all = $this->ranked($items);
-        $third = $all ? $all[min(2, count($all) - 1)]['n'] : 0;
+        $places = array_slice(array_values(array_unique(array_column($all, 'n'))), 0, 3);
 
-        return array_values(array_filter($all, fn ($p) => $p['n'] >= $third));
+        return array_values(array_filter($all, fn ($p) => $p['n'] >= end($places)));
     }
 
     /**
